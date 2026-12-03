@@ -20,6 +20,7 @@ package ch.protonmail.android.maildetail.presentation.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -53,6 +54,10 @@ import ch.protonmail.android.design.compose.theme.bodyMediumHint
 import ch.protonmail.android.mailcommon.presentation.AdaptivePreviews
 import ch.protonmail.android.mailcommon.presentation.NO_CONTENT_DESCRIPTION
 import ch.protonmail.android.mailcommon.presentation.compose.MailDimens
+import ch.protonmail.android.mailcommon.presentation.model.BottomBarState
+import ch.protonmail.android.mailcommon.presentation.model.string as asText
+import ch.protonmail.android.mailcommon.presentation.ui.BottomActionBar
+import ch.protonmail.android.mailcommon.presentation.ui.callbackForAction
 import ch.protonmail.android.maildetail.presentation.R.drawable
 import ch.protonmail.android.maildetail.presentation.R.plurals
 import ch.protonmail.android.maildetail.presentation.R.string
@@ -69,8 +74,12 @@ fun DetailScreenTopBar(
     messageCount: Int?,
     actions: DetailScreenTopBar.Actions,
     subjectAlpha: Float = 0f,
-    highlightQuery: String = ""
+    highlightQuery: String = "",
+    // TAVU: toolbar of the mail; while it has no actions, the bar looks like upstream's
+    toolbar: BottomBarState = BottomBarState.Loading,
+    toolbarActions: () -> BottomActionBar.Actions = { BottomActionBar.Actions.Empty }
 ) {
+    val shownToolbar = toolbar as? BottomBarState.Data.Shown
     Box(
         modifier = modifier
             .background(ProtonTheme.colors.backgroundNorm)
@@ -93,6 +102,16 @@ fun DetailScreenTopBar(
                 contentDescription = stringResource(id = string.presentation_back),
                 tint = ProtonTheme.colors.textNorm
             )
+        }
+
+        if (shownToolbar != null) {
+            // TAVU: no room for message count, subject and star next to the toolbar
+            TavuToolbar(
+                modifier = Modifier.align(Alignment.CenterEnd),
+                toolbar = shownToolbar,
+                toolbarActions = toolbarActions
+            )
+            return@Box
         }
 
         messageCount?.let { count ->
@@ -148,6 +167,29 @@ fun DetailScreenTopBar(
                     painter = getStarredIcon(isStarred),
                     contentDescription = NO_CONTENT_DESCRIPTION,
                     tint = getStarredIconColor(isStarred)
+                )
+            }
+        }
+    }
+}
+
+/** TAVU: the same actions as upstream's floating bottom toolbar (incl. the user's customization). */
+@Composable
+private fun TavuToolbar(
+    toolbar: BottomBarState.Data.Shown,
+    toolbarActions: () -> BottomActionBar.Actions,
+    modifier: Modifier = Modifier
+) {
+    Row(modifier = modifier) {
+        // same limit as FloatingToolbarActionIcons
+        toolbar.actions.take(BottomActionBar.MAX_ACTIONS_COUNT + 1).forEach { uiModel ->
+            IconButton(
+                onClick = { callbackForAction(uiModel.action, toolbarActions(), toolbar.target)() }
+            ) {
+                Icon(
+                    painter = painterResource(id = uiModel.icon),
+                    tint = ProtonTheme.colors.textNorm,
+                    contentDescription = uiModel.contentDescription.asText()
                 )
             }
         }

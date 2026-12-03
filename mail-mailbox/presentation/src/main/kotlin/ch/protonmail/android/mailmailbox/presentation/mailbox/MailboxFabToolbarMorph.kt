@@ -69,7 +69,7 @@ import ch.protonmail.android.mailmailbox.presentation.mailbox.model.UnreadFilter
 /**
  * Hosts the floating bottom controls and orchestrates which are visible:
  * - the unread filter pill (start), shown only while not selecting,
- * - the search FAB (end), shown only while not selecting,
+ * (TAVU: upstream's search FAB is gone, the search bar is in MailboxTopAppBar)
  * - the compose FAB that morphs into the selection toolbar (center/end).
  *
  * Each control owns its own enter/exit animation; this function only decides visibility.
@@ -82,7 +82,6 @@ internal fun MailboxFabToolbarMorph(
     bottomBarState: BottomBarState,
     bottomBarActions: BottomActionBar.Actions,
     onComposeClick: () -> Unit,
-    onSearchClick: () -> Unit,
     onUnreadFilterEnabled: () -> Unit,
     onUnreadFilterDisabled: () -> Unit,
     snackbarHeight: Dp = 0.dp,
@@ -109,12 +108,11 @@ internal fun MailboxFabToolbarMorph(
             .padding(bottom = bottomPadding)
             .fillMaxWidth()
     ) {
-        // The three controls are aligned independently, so nothing stops the unread pill from
+        // The controls are aligned independently, so nothing stops the unread pill from
         // growing under the FABs on locales with a long label. Cap it at whatever the FABs leave
         // free; the label inside ellipsizes once it no longer fits.
-        // Selection mode hides both of them, so only the compose FAB is reserved for then.
-        val reservedForFabs = if (isInSelectionMode) FabSize else FabSize + SearchFabSpacing + FabSize
-        val unreadMaxWidth = (maxWidth - reservedForFabs - UnreadFabGap).coerceAtLeast(0.dp)
+        // TAVU: only the compose FAB is left.
+        val unreadMaxWidth = (maxWidth - FabSize - UnreadFabGap).coerceAtLeast(0.dp)
 
         UnreadFilterFab(
             visible = !isInSelectionMode,
@@ -125,13 +123,6 @@ internal fun MailboxFabToolbarMorph(
             modifier = Modifier
                 .align(Alignment.CenterStart)
                 .widthIn(max = unreadMaxWidth)
-        )
-
-        SearchFab(
-            visible = !isInSelectionMode,
-            hasWindowFocus = hasWindowFocus,
-            onClick = onSearchClick,
-            modifier = Modifier.align(Alignment.CenterEnd)
         )
 
         ComposeFabToolbarMorph(
@@ -185,63 +176,6 @@ private fun UnreadFilterFab(
                 onFilterEnabled = onFilterEnabled,
                 onFilterDisabled = onFilterDisabled
             )
-        }
-    }
-}
-
-@Composable
-private fun SearchFab(
-    visible: Boolean,
-    hasWindowFocus: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    var show by remember { mutableStateOf(false) }
-    LaunchedEffect(visible) { show = visible }
-
-    val alpha by animateFloatAsState(if (show) 1f else 0f, PopInSpring, label = "searchAlpha")
-    val scale by animateFloatAsState(if (show) 1f else POP_IN_HIDDEN_SCALE, PopInSpring, label = "searchScale")
-    val translationY by animateFloatAsState(
-        if (show) 0f else POP_IN_HIDDEN_TRANSLATION_Y, PopInSpring, label = "searchTranslationY"
-    )
-
-    if (hasWindowFocus && (show || alpha > 0f)) {
-        Box(
-            modifier = modifier
-                .padding(end = FabSize + SearchFabSpacing)
-                .padding(ShadowClipGuard)
-                .graphicsLayer {
-                    this.alpha = alpha
-                    scaleX = scale
-                    scaleY = scale
-                    this.translationY = translationY
-                    // Fade without an offscreen buffer: ModulateAlpha clips the drop
-                    // shadow drawn outside the layer bounds while alpha < 1.
-                    compositingStrategy = CompositingStrategy.ModulateAlpha
-                }
-        ) {
-            Surface(
-                modifier = Modifier
-                    .width(FabSize)
-                    .height(FabSize)
-                    .protonFloatingButtonShadow(),
-                shape = RoundedCornerShape(percent = 50),
-                color = ProtonTheme.colors.interactionFabNorm
-            ) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier.clickable(enabled = visible) { onClick() }
-                ) {
-                    Icon(
-                        modifier = Modifier.size(ProtonDimens.IconSize.Default),
-                        painter = painterResource(id = R.drawable.ic_mailbox_search),
-                        contentDescription = stringResource(
-                            id = R.string.mailbox_toolbar_search_button_content_description
-                        ),
-                        tint = ProtonTheme.colors.textNorm
-                    )
-                }
-            }
         }
     }
 }
@@ -349,7 +283,6 @@ private fun ComposeFabToolbarMorph(
 }
 
 private val FabSize = MailDimens.FloatingControlHeight
-private val SearchFabSpacing = 12.dp
 private val UnreadFabGap = 8.dp
 private val ToolbarHorizontalPadding = 12.dp
 private const val ICON_BUTTON_SIZE = 48

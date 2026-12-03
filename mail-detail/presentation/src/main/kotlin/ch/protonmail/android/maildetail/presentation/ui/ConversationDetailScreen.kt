@@ -24,9 +24,6 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.core.AnimationConstants
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -50,6 +47,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -66,7 +64,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInteropFilter
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewParameter
@@ -103,7 +100,6 @@ import ch.protonmail.android.mailcommon.presentation.model.BottomSheetVisibility
 import ch.protonmail.android.mailcommon.presentation.model.string
 import ch.protonmail.android.mailcommon.presentation.ui.BottomActionBar
 import ch.protonmail.android.mailcommon.presentation.ui.CommonTestTags
-import ch.protonmail.android.mailcommon.presentation.ui.FloatingBottomToolbar
 import ch.protonmail.android.mailcommon.presentation.ui.delete.DeleteDialog
 import ch.protonmail.android.mailcontact.domain.model.ContactId
 import ch.protonmail.android.mailconversation.domain.entity.ConversationDetailEntryPoint
@@ -758,25 +754,6 @@ private fun ConversationDetailScreen(
     snackbarHeight: Dp = 0.dp
 ) {
     val snackbarHostState = remember { ProtonSnackbarHostState() }
-    val density = LocalDensity.current
-    // Height of this screen's own snackbar (measured below); combine with the host snackbar height
-    // passed from Home and clear whichever is taller so neither can overlap the toolbar.
-    //
-    // Both are measured host heights, which include Material3's built-in margin on either side of the
-    // snackbar. Only the visible snackbar plus its top margin rises above the navigation bar, so clear
-    // that rather than the full measurement — otherwise the bottom margin is counted twice and the
-    // toolbar floats too high. Taking the larger of this and the resting padding keeps the two from
-    // stacking as well.
-    var localSnackbarHeight by remember { mutableStateOf(0.dp) }
-    val toolbarBottomPadding by animateDpAsState(
-        targetValue = maxOf(
-            ProtonDimens.Spacing.ExtraLarge,
-            maxOf(snackbarHeight, localSnackbarHeight) - MailDimens.SnackbarOuterMargin +
-                MailDimens.SnackbarFabGap
-        ),
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "toolbarBottomPadding"
-    )
     val linkConfirmationDialogState = remember { mutableStateOf<Uri?>(null) }
     val phishingLinkConfirmationDialogState = remember { mutableStateOf<Uri?>(null) }
 
@@ -888,6 +865,41 @@ private fun ConversationDetailScreen(
         }
     }
 
+    // TAVU: the toolbar is in the top bar (see DetailScreenTopBar) instead of floating at the bottom
+    val toolbarActions = BottomActionBar.Actions(
+        onMarkRead = actions.onReadClick,
+        onMarkUnread = actions.onUnreadClick,
+        onStar = actions.onStarClick,
+        onUnstar = actions.onUnStarClick,
+        onMove = actions.onMoveToClick,
+        onLabel = actions.onLabelAsClick,
+        onTrash = actions.onTrashClick,
+        onDelete = actions.onDeleteClick,
+        onArchive = actions.onArchiveClick,
+        onSpam = actions.onSpamClick,
+        onMoveToInbox = actions.onMoveToInboxClick,
+        onViewInLightMode = { Timber.d("conversation onViewInLightMode clicked") },
+        onViewInDarkMode = { Timber.d("conversation onViewInDarkMode clicked") },
+        onPrint = { rawId -> actions.onPrint(MessageId(rawId)) },
+        onViewHeaders = actions.showFeatureMissingSnackbar,
+        onViewHtml = actions.showFeatureMissingSnackbar,
+        onReportPhishing = { rawId -> actions.onReportPhishing(MessageId(rawId)) },
+        onRemind = { Timber.d("conversation onRemind clicked") },
+        onSavePdf = { Timber.d("conversation onSavePdf clicked") },
+        onSenderEmail = { Timber.d("conversation onSenderEmail clicked") },
+        onSaveAttachments = { Timber.d("conversation onSaveAttachments clicked") },
+        onMore = actions.onMoreActionsClick,
+        onCustomizeToolbar = { Timber.d("conversation onCustomizeToolbar clicked") },
+        onSnooze = actions.onSnooze,
+        onReply = { rawId -> actions.onReply(MessageId(rawId)) },
+        onReplyAll = { rawId -> actions.onReplyAll(MessageId(rawId)) },
+        onForward = { rawId -> actions.onForward(MessageId(rawId)) }
+    )
+    SideEffect {
+        topBarState.toolbar.value = state.bottomBarState
+        topBarState.toolbarActions = toolbarActions
+    }
+
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
             modifier = modifier
@@ -979,50 +991,10 @@ private fun ConversationDetailScreen(
             }
         }
 
-        FloatingBottomToolbar(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = toolbarBottomPadding)
-                .navigationBarsPadding(),
-            state = state.bottomBarState,
-            viewActionCallbacks = BottomActionBar.Actions(
-                onMarkRead = actions.onReadClick,
-                onMarkUnread = actions.onUnreadClick,
-                onStar = actions.onStarClick,
-                onUnstar = actions.onUnStarClick,
-                onMove = actions.onMoveToClick,
-                onLabel = actions.onLabelAsClick,
-                onTrash = actions.onTrashClick,
-                onDelete = actions.onDeleteClick,
-                onArchive = actions.onArchiveClick,
-                onSpam = actions.onSpamClick,
-                onMoveToInbox = actions.onMoveToInboxClick,
-                onViewInLightMode = { Timber.d("conversation onViewInLightMode clicked") },
-                onViewInDarkMode = { Timber.d("conversation onViewInDarkMode clicked") },
-                onPrint = { rawId -> actions.onPrint(MessageId(rawId)) },
-                onViewHeaders = actions.showFeatureMissingSnackbar,
-                onViewHtml = actions.showFeatureMissingSnackbar,
-                onReportPhishing = { rawId -> actions.onReportPhishing(MessageId(rawId)) },
-                onRemind = { Timber.d("conversation onRemind clicked") },
-                onSavePdf = { Timber.d("conversation onSavePdf clicked") },
-                onSenderEmail = { Timber.d("conversation onSenderEmail clicked") },
-                onSaveAttachments = { Timber.d("conversation onSaveAttachments clicked") },
-                onMore = actions.onMoreActionsClick,
-                onCustomizeToolbar = { Timber.d("conversation onCustomizeToolbar clicked") },
-                onSnooze = actions.onSnooze,
-                onReply = { rawId -> actions.onReply(MessageId(rawId)) },
-                onReplyAll = { rawId -> actions.onReplyAll(MessageId(rawId)) },
-                onForward = { rawId -> actions.onForward(MessageId(rawId)) }
-            )
-        )
-
         DismissableSnackbarHost(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
-                // Measured inside navigationBarsPadding, so this excludes the inset but still includes
-                // the snackbar's own margin (0 when no snackbar is shown).
-                .onSizeChanged { localSnackbarHeight = with(density) { it.height.toDp() } }
                 .testTag(CommonTestTags.SnackbarHost),
             protonSnackbarHostState = snackbarHostState
         )

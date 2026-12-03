@@ -595,7 +595,8 @@ fun MailboxScreen(
                             onExitSelectionMode = { actions.onExitSelectionMode() },
                             onTitleClick = { scope.launch { lazyListState.animateScrollToItem(0) } },
                             onAccountAvatarClicked = actions.onAccountAvatarClicked,
-                            onNavigateToUpselling = actions.onNavigateToUpselling
+                            onNavigateToUpselling = actions.onNavigateToUpselling,
+                            onSearchClick = actions.onNavigateToContentSearch // TAVU
                         ),
                         // Category view: top inset is on the Column. Otherwise the app bar owns it so
                         // it collapses together with the bar, letting the list go edge-to-edge.
@@ -701,7 +702,6 @@ fun MailboxScreen(
                 bottomBarState = mailboxState.bottomAppBarState,
                 bottomBarActions = bottomBarActions,
                 onComposeClick = actions.navigateToComposer,
-                onSearchClick = actions.onNavigateToContentSearch,
                 onUnreadFilterEnabled = onUnreadFilterEnabled,
                 onUnreadFilterDisabled = onUnreadFilterDisabled,
                 snackbarHeight = snackbarHeight,

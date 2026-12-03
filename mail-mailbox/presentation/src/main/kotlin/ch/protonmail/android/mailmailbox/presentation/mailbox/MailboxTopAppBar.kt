@@ -19,26 +19,36 @@
 package ch.protonmail.android.mailmailbox.presentation.mailbox
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import ch.protonmail.android.design.compose.component.appbar.ProtonTopAppBar
 import ch.protonmail.android.design.compose.theme.ProtonDimens
 import ch.protonmail.android.design.compose.theme.ProtonTheme
@@ -100,15 +110,24 @@ fun MailboxTopAppBar(
         modifier = modifier.testTag(MailboxTopAppBarTestTags.RootItem),
         windowInsets = windowInsets,
         title = {
-            Text(
-                modifier = Modifier
-                    .testTag(MailboxTopAppBarTestTags.LocationLabel)
-                    .clickable(onClick = actions.onTitleClick),
-                text = uiModel.title,
-                style = ProtonTheme.typography.titleLargeMedium,
-                overflow = TextOverflow.Ellipsis,
-                maxLines = 1
-            )
+            // TAVU: search bar instead of the folder name (like Gmail); selection keeps its title
+            if (state is MailboxTopAppBarState.Data.DefaultMode) {
+                TavuSearchBar(
+                    locationName = uiModel.title,
+                    onSearchClick = actions.onSearchClick,
+                    onLocationClick = actions.onTitleClick
+                )
+            } else {
+                Text(
+                    modifier = Modifier
+                        .testTag(MailboxTopAppBarTestTags.LocationLabel)
+                        .clickable(onClick = actions.onTitleClick),
+                    text = uiModel.title,
+                    style = ProtonTheme.typography.titleLargeMedium,
+                    overflow = TextOverflow.Ellipsis,
+                    maxLines = 1
+                )
+            }
         },
         navigationIcon = {
             if (state !is MailboxTopAppBarState.Loading) {
@@ -139,6 +158,67 @@ fun MailboxTopAppBar(
         }
     )
 }
+
+/**
+ * TAVU: opens the search; the current folder stays visible at its end (tap: scroll to the top,
+ * which upstream does on the title).
+ */
+@Composable
+private fun TavuSearchBar(
+    locationName: String,
+    onSearchClick: () -> Unit,
+    onLocationClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(ProtonDimens.DefaultButtonMinHeight)
+            .clip(RoundedCornerShape(percent = 50))
+            .background(ProtonTheme.colors.backgroundSecondary)
+            .clickable(onClick = onSearchClick)
+            .testTag(MailboxTopAppBarTestTags.TavuSearchBar)
+            .padding(start = ProtonDimens.Spacing.Large),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            modifier = Modifier.size(ProtonDimens.IconSize.Medium),
+            painter = painterResource(id = R.drawable.ic_mailbox_search),
+            contentDescription = null,
+            tint = ProtonTheme.colors.iconWeak
+        )
+        Text(
+            modifier = Modifier
+                .padding(horizontal = ProtonDimens.Spacing.Standard)
+                .weight(1f),
+            text = stringResource(id = R.string.mailbox_toolbar_search_button_content_description),
+            style = ProtonTheme.typography.bodyLarge,
+            color = ProtonTheme.colors.textWeak,
+            overflow = TextOverflow.Ellipsis,
+            maxLines = 1
+        )
+        Text(
+            modifier = Modifier
+                .testTag(MailboxTopAppBarTestTags.LocationLabel)
+                .widthIn(max = TavuLocationMaxWidth)
+                .clickable(onClick = onLocationClick)
+                .padding(
+                    start = ProtonDimens.Spacing.Standard,
+                    end = ProtonDimens.Spacing.Large,
+                    top = ProtonDimens.Spacing.Standard,
+                    bottom = ProtonDimens.Spacing.Standard
+                ),
+            text = locationName,
+            style = ProtonTheme.typography.bodyMedium,
+            color = ProtonTheme.colors.textWeak,
+            overflow = TextOverflow.Ellipsis,
+            maxLines = 1
+        )
+    }
+}
+
+// TAVU: keeps long folder names from squeezing out the search hint
+private val TavuLocationMaxWidth = 120.dp
 
 @Composable
 private fun NavigationIcon(uiModel: UiModel, onNavigationIconClick: () -> Unit) {
@@ -174,7 +254,8 @@ object MailboxTopAppBar {
         val onExitSelectionMode: () -> Unit,
         val onTitleClick: () -> Unit,
         val onAccountAvatarClicked: () -> Unit,
-        val onNavigateToUpselling: (entryPoint: UpsellingEntryPoint.Feature, type: UpsellingVisibility) -> Unit
+        val onNavigateToUpselling: (entryPoint: UpsellingEntryPoint.Feature, type: UpsellingVisibility) -> Unit,
+        val onSearchClick: () -> Unit = {} // TAVU
     )
 }
 
@@ -244,4 +325,5 @@ object MailboxTopAppBarTestTags {
     const val NavigationButton = "NavigationButton"
     const val LocationLabel = "LocationLabel"
     const val ComposerButton = "ComposerButton"
+    const val TavuSearchBar = "TavuSearchBar"
 }

@@ -22,6 +22,8 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import ch.protonmail.android.mailcommon.presentation.Effect
+import ch.protonmail.android.mailcommon.presentation.model.BottomBarState
+import ch.protonmail.android.mailcommon.presentation.ui.BottomActionBar
 
 @Stable
 class ConversationTopBarState {
@@ -31,6 +33,11 @@ class ConversationTopBarState {
     val highlightText = mutableStateOf("")
     val isStarred = mutableStateOf<Boolean?>(false)
     val subjectAlpha = mutableFloatStateOf(0f)
+
+    // TAVU: the toolbar of this mail, shown in the top bar. The callbacks are read only on a tap, so
+    // they are no state (new instances must not redraw the top bar).
+    val toolbar = mutableStateOf<BottomBarState>(BottomBarState.Loading)
+    var toolbarActions: BottomActionBar.Actions = BottomActionBar.Actions.Empty
 
     val topBarStarClickEffect = mutableStateOf(Effect.empty<Boolean>())
 

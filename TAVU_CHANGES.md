@@ -57,3 +57,25 @@ of upstream's `main`.
   (we set neither) Sentry is effectively off in forks, see upstream's README.
 - Consequence for us: release code is obfuscated, so to read a crash log of our own app we need the
   `mapping.txt` of exactly that build. CI does not keep it yet.
+
+## 6. Search bar at the top of the mail list, like Gmail (since 7.12.10.2)
+
+- `mail-mailbox/presentation/.../mailbox/MailboxTopAppBar.kt`: `TavuSearchBar` instead of the folder
+  name; tap opens the search (the same screen as upstream's search button). The folder name stays at
+  the end of the bar, tap on it scrolls to the top (upstream: tap on the title). While selecting
+  mails the title is as upstream ("3 selected"). New `Actions.onSearchClick`, test tag
+  `TavuSearchBar`. The hint reuses upstream's translated "Search" string.
+- `.../mailbox/MailboxFabToolbarMorph.kt`: upstream's search button at the bottom (`SearchFab`,
+  `onSearchClick`, `SearchFabSpacing`) is removed.
+- `.../mailbox/MailboxScreen.kt`: passes the search action to the top bar instead.
+
+## 7. Toolbar at the top of an opened mail, like Gmail (since 7.12.10.2)
+
+- `mail-detail/presentation/.../ui/DetailScreenTopBar.kt`: `TavuToolbar` shows the actions of
+  upstream's floating bottom toolbar (as customized by the user) at the end of the top bar. There is
+  no room next to it for upstream's star, message count and (on scrolling) subject; they appear only
+  while there are no actions (loading, offline, outbox).
+- `.../ui/ConversationDetailScreen.kt`: the floating toolbar at the bottom and its snackbar distance
+  are removed; toolbar and callbacks go to the top bar state.
+- `.../model/ConversationTopBarState.kt`: `toolbar`, `toolbarActions`.
+  `.../ui/PagedConversationDetailScreen.kt`: passes them to the top bar.

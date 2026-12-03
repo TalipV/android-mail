@@ -231,6 +231,8 @@ private fun ConversationPager(
                 messageCount = currentTopBarState.messages.value,
                 subjectAlpha = currentTopBarState.subjectAlpha.floatValue,
                 highlightQuery = currentTopBarState.highlightText.value,
+                toolbar = currentTopBarState.toolbar.value, // TAVU
+                toolbarActions = { currentTopBarState.toolbarActions }, // TAVU
                 actions = DetailScreenTopBar.Actions(
                     onBackClick = onTopBarExit,
                     onStarClick = { currentTopBarState.onStarClick() },
