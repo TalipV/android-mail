@@ -85,6 +85,7 @@ import ch.protonmail.android.mailattachments.presentation.model.FileContent
 import ch.protonmail.android.mailattachments.presentation.ui.OpenAttachmentInput
 import ch.protonmail.android.mailattachments.presentation.ui.fileOpener
 import ch.protonmail.android.mailattachments.presentation.ui.fileSaver
+import ch.protonmail.android.mailcommon.domain.model.Action
 import ch.protonmail.android.mailcommon.domain.model.BasicContactInfo
 import ch.protonmail.android.mailcommon.domain.model.ConversationId
 import ch.protonmail.android.mailcommon.presentation.AdaptivePreviews
@@ -117,6 +118,7 @@ import ch.protonmail.android.maildetail.presentation.model.MoreActionsBottomShee
 import ch.protonmail.android.maildetail.presentation.model.ParticipantUiModel
 import ch.protonmail.android.maildetail.presentation.model.ScrollToMessageState
 import ch.protonmail.android.maildetail.presentation.model.getScrollTargetMessageIdOrNull
+import ch.protonmail.android.maildetail.presentation.model.tavuVisibleActions
 import ch.protonmail.android.maildetail.presentation.previewdata.ConversationDetailsPreviewProvider
 import ch.protonmail.android.maildetail.presentation.ui.dialog.BlockSenderDialog
 import ch.protonmail.android.maildetail.presentation.ui.dialog.EditScheduleSendDialog
@@ -597,7 +599,8 @@ fun ConversationDetailScreen(
                     onMoreActionsClick = {
                         viewModel.submit(
                             ConversationDetailViewAction.RequestConversationMoreActionsBottomSheet(
-                                MoreActionsBottomSheetEntryPoint.BottomBar
+                                MoreActionsBottomSheetEntryPoint.BottomBar,
+                                currentTheme = currentAppTheme // TAVU
                             )
                         )
                     },
@@ -975,7 +978,10 @@ private fun ConversationDetailScreen(
                         isDirectionForwards = isDirectionForwards,
                         onSubjectScrolled = { alpha ->
                             topBarState.updateSubjectAlpha(alpha)
-                        }
+                        },
+                        // TAVU: one mail needs only the menu in the top bar (if that one is there)
+                        showMoreActions = state.messagesState.messages.size > 1 ||
+                            Action.More !in state.bottomBarState.tavuVisibleActions()
                     )
                 }
 
@@ -1018,7 +1024,8 @@ private fun MessagesContent(
     onHiddenMessagesBannerClick: () -> Unit,
     conversationId: String,
     isDirectionForwards: () -> Boolean,
-    onSubjectScrolled: (Float) -> Unit
+    onSubjectScrolled: (Float) -> Unit,
+    showMoreActions: Boolean // TAVU
 ) {
     val listState = rememberLazyListState()
     val loadedItemsHeight = remember(conversationId) { mutableStateMapOf<String, Int>() }
@@ -1224,6 +1231,7 @@ private fun MessagesContent(
                     actions = actions,
                     downloadingAttachmentId = downloadingAttachmentId,
                     isLastMessage = isLastItem,
+                    showMoreActions = showMoreActions, // TAVU
                     modifier = when (uiModel) {
                         is ConversationDetailMessageUiModel.Collapsed,
                         is ConversationDetailMessageUiModel.Expanding -> {

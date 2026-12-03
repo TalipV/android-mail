@@ -33,6 +33,7 @@ import ch.protonmail.android.mailattachments.domain.model.AttachmentOpenMode
 import ch.protonmail.android.mailattachments.domain.usecase.GetAttachmentIntentValues
 import ch.protonmail.android.mailcommon.domain.annotation.MissingRustApi
 import ch.protonmail.android.mailcommon.domain.coroutines.IODispatcher
+import ch.protonmail.android.mailcommon.domain.model.AvailableActions
 import ch.protonmail.android.mailcommon.domain.model.ConversationId
 import ch.protonmail.android.mailcommon.domain.model.isOfflineError
 import ch.protonmail.android.mailcommon.presentation.mapper.ActionUiModelMapper
@@ -89,7 +90,9 @@ import ch.protonmail.android.maildetail.presentation.model.ConversationDetailVie
 import ch.protonmail.android.maildetail.presentation.model.ConversationDetailViewAction.UnStar
 import ch.protonmail.android.maildetail.presentation.model.ConversationDetailsMessagesState
 import ch.protonmail.android.maildetail.presentation.model.MessageIdUiModel
+import ch.protonmail.android.maildetail.presentation.model.MoreActionsBottomSheetEntryPoint
 import ch.protonmail.android.maildetail.presentation.model.RsvpWidgetUiModel
+import ch.protonmail.android.maildetail.presentation.model.tavuVisibleActions
 import ch.protonmail.android.maildetail.presentation.reducer.ConversationDetailReducer
 import ch.protonmail.android.maildetail.presentation.usecase.ApplyWebViewDarkModeFallback
 import ch.protonmail.android.maildetail.presentation.usecase.GetMoreActionsBottomSheetData
@@ -141,6 +144,7 @@ import ch.protonmail.android.mailmessage.domain.usecase.UnStarMessages
 import ch.protonmail.android.mailmessage.presentation.mapper.AvatarImageUiModelMapper
 import ch.protonmail.android.mailmessage.presentation.model.attachment.isExpandable
 import ch.protonmail.android.mailmessage.presentation.model.bottomsheet.ContactActionsBottomSheetState
+import ch.protonmail.android.mailmessage.presentation.model.bottomsheet.DetailMoreActionsBottomSheetState.DetailMoreActionsBottomSheetEvent.DataLoaded
 import ch.protonmail.android.mailmessage.presentation.model.bottomsheet.LabelAsBottomSheetState
 import ch.protonmail.android.mailmessage.presentation.model.bottomsheet.MoveToBottomSheetState
 import ch.protonmail.android.mailmessage.presentation.model.bottomsheet.SnoozeSheetState
@@ -1132,9 +1136,64 @@ class ConversationDetailViewModel @AssistedInject constructor(
             resolveSubject() ?: ""
         )
 
-        val moreActions = getMoreActionsBottomSheetData.forMessage(bottomSheetDataPayload) ?: return
+        val moreActions = getMoreActionsBottomSheetData.forMessage(bottomSheetDataPayload)
+            ?.let {
+                val isFromToolbar = initialEvent.entryPoint is MoreActionsBottomSheetEntryPoint.BottomBar
+                if (isFromToolbar) it.tavuWithoutToolbarActions() else it
+            }
+            ?: return
         emitNewStateFrom(ConversationDetailEvent.ConversationBottomSheetEvent(moreActions))
     }
+
+    // TAVU: what the toolbar already shows is not repeated in the menu opened from it
+    private fun DataLoaded.tavuWithoutToolbarActions(): DataLoaded {
+        val toolbarActions = state.value.bottomBarState.tavuVisibleActions()
+        return copy(
+            availableActions = AvailableActions(
+                replyActions = availableActions.replyActions - toolbarActions,
+                mailboxItemActions = availableActions.mailboxItemActions - toolbarActions,
+                moveActions = availableActions.moveActions - toolbarActions,
+                genericActions = availableActions.genericActions - toolbarActions
+            )
+        )
+    }
+
+    // TAVU: in a conversation with one mail, its own actions (reply, print, ...) join the conversation's menu
+    private suspend fun DataLoaded.tavuWithSingleMessageActions(
+        userId: UserId,
+        labelId: LabelId,
+        action: ConversationDetailViewAction.RequestConversationMoreActionsBottomSheet
+    ): DataLoaded {
+        val message = tavuSingleExpandedMessage() ?: return this
+        if (!message.messageDetailHeaderUiModel.hasMoreActions) return this
+
+        val messageData = getMoreActionsBottomSheetData.forMessage(
+            MoreMessageActionsBottomSheetDataPayload(
+                userId,
+                labelId,
+                MessageId(message.messageId.id),
+                tavuThemeOptions(action.currentTheme, message),
+                action.entryPoint,
+                messageSubject
+            )
+        ) ?: return this
+
+        return copy(
+            availableActions = availableActions.copy(
+                replyActions = messageData.availableActions.replyActions,
+                genericActions = messageData.availableActions.genericActions
+            ),
+            tavuSingleMessageId = message.messageId.id
+        )
+    }
+
+    private fun tavuSingleExpandedMessage() =
+        (state.value.messagesState as? ConversationDetailsMessagesState.Data)
+            ?.messages
+            ?.singleOrNull() as? ConversationDetailMessageUiModel.Expanded
+
+    private fun tavuThemeOptions(currentTheme: MessageTheme, message: ConversationDetailMessageUiModel.Expanded?) =
+        MessageThemeOptions(currentTheme, message?.messageDetailHeaderUiModel?.themeOverride)
 
     private suspend fun handleRequestMoreBottomSheetAction(
         action: ConversationDetailViewAction.RequestConversationMoreActionsBottomSheet
@@ -1144,7 +1203,8 @@ class ConversationDetailViewModel @AssistedInject constructor(
             showMessageMoreActionsBottomSheet(
                 initialEvent = ConversationDetailViewAction.RequestMessageMoreActionsBottomSheet(
                     messageId = messageId,
-                    themeOptions = MessageThemeOptions(MessageTheme.Dark),
+                    // TAVU: upstream always passes the dark theme
+                    themeOptions = tavuThemeOptions(action.currentTheme, tavuSingleExpandedMessage()),
                     entryPoint = action.entryPoint
                 )
             )
@@ -1168,7 +1228,10 @@ class ConversationDetailViewModel @AssistedInject constructor(
             resolveSubject() ?: ""
         )
 
-        val moreActions = getMoreActionsBottomSheetData.forConversation(bottomSheetDataPayload) ?: return
+        val moreActions = getMoreActionsBottomSheetData.forConversation(bottomSheetDataPayload)
+            ?.tavuWithSingleMessageActions(userId, labelId, initialEvent)
+            ?.tavuWithoutToolbarActions()
+            ?: return
         emitNewStateFrom(ConversationDetailEvent.ConversationBottomSheetEvent(moreActions))
     }
 

@@ -223,7 +223,8 @@ sealed interface ConversationDetailViewAction : ConversationDetailOperation {
         ConversationDetailViewAction, AffectingBottomSheet
 
     data class RequestConversationMoreActionsBottomSheet(
-        val entryPoint: MoreActionsBottomSheetEntryPoint
+        val entryPoint: MoreActionsBottomSheetEntryPoint,
+        val currentTheme: MessageTheme = MessageTheme.Dark // TAVU: for the light/dark mode action
     ) : ConversationDetailViewAction, AffectingBottomSheet
 
     data class ExpandMessage(val messageId: MessageIdUiModel) : ConversationDetailViewAction

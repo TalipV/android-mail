@@ -124,13 +124,16 @@ sealed interface DetailMoreActionsBottomSheetState : BottomSheetContentState {
             val messageSubject: String,
             val messageIdInConversation: String?,
             val availableActions: AvailableActions,
-            val customizeToolbarAction: Action?
+            val customizeToolbarAction: Action?,
+            // TAVU: the only mail of the conversation, whose own actions are merged into this menu
+            val tavuSingleMessageId: String? = null
         ) : DetailMoreActionsBottomSheetEvent
     }
 
     data class DetailDataUiModel(
         val headerSubjectText: TextUiModel,
-        val messageIdInConversation: String?
+        val messageIdInConversation: String?,
+        val tavuSingleMessageId: String? = null // TAVU
     )
 }
 

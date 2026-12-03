@@ -41,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -60,7 +61,6 @@ import ch.protonmail.android.mailmessage.presentation.model.bottomsheet.DetailMo
 import ch.protonmail.android.uicomponents.BottomNavigationBarSpacer
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
-import kotlinx.collections.immutable.toImmutableList
 import timber.log.Timber
 
 @Composable
@@ -114,58 +114,41 @@ fun DetailMoreActionsBottomSheetContent(
                 .verticalScroll(rememberScrollState())
         ) {
 
-            if (uiModel.messageIdInConversation != null) {
+            // TAVU: in a conversation with one mail, the mail's own actions are part of the conversation's menu
+            val messageId = uiModel.messageIdInConversation ?: uiModel.tavuSingleMessageId
+            if (messageId != null && replyActions.isNotEmpty()) {
                 QuickReplyRow(replyActions) { actionUiModel ->
-                    callbackForAction(actionUiModel.action, actionCallbacks).invoke(
-                        MessageId(uiModel.messageIdInConversation)
+                    callbackForAction(actionUiModel.action, actionCallbacks).invoke(MessageId(messageId))
+                }
+            }
+
+            // TAVU: icon grid instead of one row per action
+            val gridActions = messageActions + moveActions
+            if (gridActions.isNotEmpty()) {
+                TavuActionGrid(
+                    modifier = Modifier.padding(top = ProtonDimens.Spacing.Large),
+                    items = gridActions,
+                    onItemClicked = { actionUiModel ->
+                        resolveCallbackForAction(uiModel.messageIdInConversation, actionUiModel.action, actionCallbacks)
+                    }
+                )
+            }
+
+            if (genericActions.isNotEmpty()) {
+                ActionGroup(
+                    modifier = Modifier.padding(top = ProtonDimens.Spacing.Large),
+                    items = genericActions,
+                    onItemClicked = { actionUiModel ->
+                        resolveCallbackForAction(messageId, actionUiModel.action, actionCallbacks)
+                    }
+                ) { action, onClick ->
+                    ActionGroupItem(
+                        icon = action.icon,
+                        description = action.description.string(),
+                        contentDescription = action.contentDescription.string(),
+                        onClick = onClick
                     )
                 }
-            }
-
-            ActionGroup(
-                modifier = Modifier.padding(top = ProtonDimens.Spacing.Large),
-                items = messageActions,
-                onItemClicked = { actionUiModel ->
-                    resolveCallbackForAction(uiModel.messageIdInConversation, actionUiModel.action, actionCallbacks)
-                }
-            ) { action, onClick ->
-                ActionGroupItem(
-                    icon = action.icon,
-                    description = action.description.string(),
-                    contentDescription = action.contentDescription.string(),
-                    onClick = onClick
-                )
-            }
-
-            ActionGroup(
-                modifier = Modifier.padding(top = ProtonDimens.Spacing.Large),
-                items = moveActions,
-                onItemClicked = { actionUiModel ->
-                    resolveCallbackForAction(uiModel.messageIdInConversation, actionUiModel.action, actionCallbacks)
-                }
-            ) { action, onClick ->
-                ActionGroupItem(
-                    icon = action.icon,
-                    description = action.description.string(),
-                    contentDescription = action.contentDescription.string(),
-                    onClick = onClick
-                )
-            }
-
-            ActionGroup(
-                modifier = Modifier.padding(top = ProtonDimens.Spacing.Large),
-                items = genericActions
-                    .toImmutableList(),
-                onItemClicked = { actionUiModel ->
-                    resolveCallbackForAction(uiModel.messageIdInConversation, actionUiModel.action, actionCallbacks)
-                }
-            ) { action, onClick ->
-                ActionGroupItem(
-                    icon = action.icon,
-                    description = action.description.string(),
-                    contentDescription = action.contentDescription.string(),
-                    onClick = onClick
-                )
             }
 
             if (customizeToolbarActionUiModel != null) {
@@ -244,6 +227,61 @@ private fun QuickReplyRow(replyActions: ImmutableList<ActionUiModel>, onActionCl
         }
     }
 }
+
+/** TAVU: the actions as icons with a short label, [TAVU_GRID_COLUMNS] in a row. */
+@Composable
+private fun TavuActionGrid(
+    modifier: Modifier = Modifier,
+    items: List<ActionUiModel>,
+    onItemClicked: (ActionUiModel) -> Unit
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(ProtonTheme.shapes.extraLarge)
+            .background(ProtonTheme.colors.backgroundInvertedSecondary)
+    ) {
+        items.chunked(TAVU_GRID_COLUMNS).forEach { rowItems ->
+            Row(modifier = Modifier.fillMaxWidth()) {
+                rowItems.forEach { item ->
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable(role = Role.Button, onClick = { onItemClicked(item) })
+                            .padding(
+                                horizontal = ProtonDimens.Spacing.Small,
+                                vertical = ProtonDimens.Spacing.Large
+                            ),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Icon(
+                            painter = painterResource(id = item.icon),
+                            contentDescription = null,
+                            tint = ProtonTheme.colors.iconNorm
+                        )
+                        Spacer(modifier = Modifier.size(ProtonDimens.Spacing.Standard))
+                        Text(
+                            text = item.contentDescription.string(),
+                            style = ProtonTheme.typography.bodySmall,
+                            color = ProtonTheme.colors.textWeak,
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+                // keeps the columns of an incomplete row aligned with the row above
+                if (items.size > TAVU_GRID_COLUMNS) {
+                    repeat(TAVU_GRID_COLUMNS - rowItems.size) {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+    }
+}
+
+private const val TAVU_GRID_COLUMNS = 4
 
 @Composable
 private fun QuickActionButton(

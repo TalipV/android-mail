@@ -87,3 +87,21 @@ of upstream's `main`.
 - Used in `mail-detail/presentation/.../ui/DetailScreenTopBar.kt` (`TavuToolbar`) and in
   `mail-common/presentation/.../ui/FloatingBottomToolbar.kt` (`FloatingToolbarActionIcons`, the
   toolbar shown while mails are selected in the list).
+
+## 9. One shorter "..." menu in an opened mail (since 7.12.10.4)
+
+- A conversation with one mail has only the menu in the top bar; the "..." of the mail is hidden as
+  long as the top bar has a menu. That menu then also has the mail's own actions (reply, reply all,
+  forward, print, report phishing, headers, HTML, light/dark mode). With several mails each mail
+  keeps its own menu, and the top menu is for the whole conversation, as upstream.
+- The menu in the top bar leaves out the actions the toolbar already shows.
+- Both menus show the mail and move actions (star, label, trash, ...) as a grid of icons with short
+  labels (four in a row); the other actions (print, headers, customize toolbar, ...) stay rows.
+- Files: `mail-message/presentation/.../ui/bottomsheet/DetailMoreActionsBottomSheetContent.kt`
+  (`TavuActionGrid`), `.../model/bottomsheet/BottomSheetStates.kt` and
+  `.../reducer/DetailMoreActionsBottomSheetReducer.kt` (`tavuSingleMessageId`);
+  `mail-detail/presentation/.../viewmodel/ConversationDetailViewModel.kt` (`tavuWithSingleMessageActions`,
+  `tavuWithoutToolbarActions`), `.../model/TavuToolbarActions.kt` (new),
+  `.../model/ConversationDetailOperation.kt` (`currentTheme`: upstream always passes the dark theme
+  when the menu is opened from the toolbar), `.../ui/ConversationDetailItem.kt` and
+  `.../ui/ConversationDetailScreen.kt` (`showMoreActions`).

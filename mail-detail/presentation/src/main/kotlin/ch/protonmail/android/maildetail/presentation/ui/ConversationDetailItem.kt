@@ -106,6 +106,8 @@ fun ConversationDetailItem(
     // the last message in the conversation has nothing stacked below it, so its bottom corners are rounded too;
     // every other card keeps a square bottom so it connects seamlessly to the card overlapping it below
     isLastMessage: Boolean = true,
+    // TAVU: false when the menu in the top bar has the mail's actions too
+    showMoreActions: Boolean = true,
     onMessageBodyLoadFinished: (messageId: MessageId, height: Int) -> Unit,
     // we won't bother waiting for the heights to be calculated as we already know, this can happen when you scroll
     // back to an expanded item. We don't want to re-animate the card into view and we don't need to wait for load
@@ -162,6 +164,7 @@ fun ConversationDetailItem(
             ConversationDetailCard(shape = cardShape, clipShape = cardClipShape, modifier = modifier) {
                 ConversationDetailExpandedItem(
                     uiModel = uiModel,
+                    showMoreActions = showMoreActions,
                     actions = actions,
                     downloadingAttachmentId = downloadingAttachmentId,
                     onMessageBodyLoadFinished = onMessageBodyLoadFinished,
@@ -273,6 +276,7 @@ private fun ConversationDetailExpandingItem(
 @Composable
 private fun ColumnScope.ConversationDetailExpandedItem(
     uiModel: Expanded,
+    showMoreActions: Boolean,
     actions: ConversationDetailItem.Actions,
     downloadingAttachmentId: AttachmentId? = null,
     onMessageBodyLoadFinished: (messageId: MessageId, height: Int) -> Unit,
@@ -353,7 +357,10 @@ private fun ColumnScope.ConversationDetailExpandedItem(
     )
 
     MessageDetailHeader(
-        uiModel = uiModel.messageDetailHeaderUiModel,
+        // TAVU
+        uiModel = uiModel.messageDetailHeaderUiModel.let {
+            if (showMoreActions) it else it.copy(hasMoreActions = false)
+        },
         headerActions = headerActions
     )
     Box {
