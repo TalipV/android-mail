@@ -39,6 +39,13 @@ val debugMenuFlavors = listOf("dev", "alpha")
 val accountSentryDSN: String = System.getenv("SENTRY_DSN_ACCOUNT") ?: ""
 val sentryDSN: String = System.getenv("SENTRY_DSN_MAIL") ?: ""
 
+// TAVU: own counter on top of the upstream version (7.12.10 -> 7.12.10.1, 7.12.10.2, ...). Raise it
+// with every change to the app; reset it to 1 when a new upstream release is merged.
+val tavuVersion = 1
+
+// TAVU: build number of the upstream release we are based on, from its tag "7.12.10(19348)".
+val tavuUpstreamBuild = 19348
+
 val gitHashProvider: Provider<String> = providers.exec {
     commandLine("git", "rev-parse", "--short=7", "HEAD")
     isIgnoreExitValue = false
@@ -57,8 +64,13 @@ android {
         minSdk = AppConfiguration.minSdk.get()
         targetSdk = AppConfiguration.targetSdk.get()
         ndkVersion = AppConfiguration.ndkVersion.get()
-        versionCode = AppConfiguration.versionCode.get()
-        versionName = AppConfiguration.versionName.get()
+        // TAVU: CI passes -PtavuBuildNumber=<run number>, so every build installs as an update.
+        versionCode = (findProperty("tavuBuildNumber") as String?)
+            ?.let { tavuUpstreamBuild * 1000 + it.toInt() }
+            ?: AppConfiguration.versionCode.get()
+        // TAVU: the app shows our version; Proton's API gets the upstream one (see ApplicationModule).
+        versionName = "${AppConfiguration.versionName.get()}.$tavuVersion"
+        buildConfigField("String", "UPSTREAM_VERSION_NAME", "\"${AppConfiguration.versionName.get()}\"")
 
         testInstrumentationRunner = AppConfiguration.testInstrumentationRunner.get()
         testInstrumentationRunnerArguments["clearPackageData"] = "true"
@@ -88,6 +100,18 @@ android {
                 keyPassword = "android"
             }
         }
+
+        // TAVU: release keystore, passed in by CI (see .github/workflows/build.yml).
+        // Without these variables, release builds fall back to the debug keystore.
+        val tavuKeystoreFile = System.getenv("TAVU_KEYSTORE_FILE")
+        if (!tavuKeystoreFile.isNullOrEmpty()) {
+            create("tavuRelease") {
+                storeFile = file(tavuKeystoreFile)
+                storePassword = System.getenv("TAVU_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("TAVU_KEY_ALIAS")
+                keyPassword = System.getenv("TAVU_KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
@@ -111,7 +135,7 @@ android {
             )
 
             manifestPlaceholders["isFcmServiceEnabled"] = isFcmServiceEnabled
-            signingConfig = signingConfigs["debug"]
+            signingConfig = signingConfigs.findByName("tavuRelease") ?: signingConfigs["debug"]
         }
         create("benchmark") {
             initWith(getByName("release"))
@@ -146,6 +170,8 @@ android {
             buildConfigField("String", "BE_API_ENV", "\"prod\"")
         }
         create("prod") {
+            // TAVU: own package ID, so this build installs next to the original Proton Mail.
+            applicationIdSuffix = ".tavu"
             buildConfigField("Boolean", "USE_DEFAULT_PINS", "true")
             buildConfigField("Boolean", "DISABLE_SCREEN_SECURITY", "false")
             buildConfigField("String", "BE_API_ENV", "\"prod\"")

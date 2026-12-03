@@ -67,6 +67,8 @@ internal class AppIconManager @Inject constructor(
     private fun activityAliasPrefix() = when (appInformation.appBuildFlavor) {
         "dev" -> "ch.protonmail.android.dev"
         "alpha" -> "ch.protonmail.android.alpha"
+        // TAVU: the aliases are named after the application ID, which has our suffix in prod
+        "prod" -> "ch.protonmail.android.tavu"
         else -> "ch.protonmail.android"
     }
 }

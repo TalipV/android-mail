@@ -56,7 +56,8 @@ object ApplicationModule {
     @Provides
     @Singleton
     fun provideAppBuildInfo(): AppBuildInfo = AppBuildInfo(
-        versionName = BuildConfig.VERSION_NAME,
+        // TAVU: goes to Proton's API and the user agent, which know only upstream versions
+        versionName = BuildConfig.UPSTREAM_VERSION_NAME,
         flavor = BuildConfig.FLAVOR
     )
 
