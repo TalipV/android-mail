@@ -43,5 +43,6 @@ of upstream's `main`.
 
 ## 4. New files
 
-- `.github/workflows/build.yml`: builds `prodRelease`; `tavu` refreshes the prerelease `latest`.
+- `.github/workflows/build.yml`: builds `prodRelease` (without the Sentry uploads, which need
+  Proton's account); `tavu` refreshes the prerelease `latest`.
 - `CLAUDE.md`, `TAVU_CHANGES.md`.

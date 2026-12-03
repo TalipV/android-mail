@@ -70,7 +70,8 @@ jobs:
           else
             echo "::warning::No signing secrets available; this APK is signed with the debug keystore."
           fi
-          ./gradlew :app:assembleProdRelease -PtavuBuildNumber=${{ github.run_number }} --stacktrace
+          # The Sentry uploads need Proton's own Sentry account, so they are left out.
+          ./gradlew :app:assembleProdRelease -PtavuBuildNumber=${{ github.run_number }} --stacktrace             -x :app:uploadSentryProguardMappingsProdRelease             -x :app:uploadSentryNativeSymbolsForProdRelease
 
       - name: Collect APK
         run: |

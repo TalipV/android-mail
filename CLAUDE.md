@@ -45,5 +45,7 @@ secrets (`ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS
 The working copy is owned by another Windows account; pass
 `-c safe.directory=C:/Users/talip/source/repos/android-mail` to git.
 Line endings in the working tree are CRLF. `git-lfs` is not installed; its filters are switched off
-in this clone (only snapshot test images use LFS). Never push to `upstream`. There is no Android
-SDK on the local machine; only CI can compile.
+in this clone (only snapshot test images use LFS). Never push to `upstream`.
+
+Local builds: the Android SDK is in `C:/Users/talip/AppData/Local/Android/Sdk`, JDK 17 in
+`C:/Program Files (x86)/Android/openjdk`.
