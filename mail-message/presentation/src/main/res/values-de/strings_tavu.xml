@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TAVU: strings of the personal fork (kept apart from Proton's translated strings) -->
+<resources>
+    <string name="tavu_choose_message_title">%s: welche E-Mail?</string>
+    <string name="tavu_choose_message_all">Alle E-Mails</string>
+</resources>

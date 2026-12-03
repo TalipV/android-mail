@@ -90,12 +90,16 @@ of upstream's `main`.
 
 ## 9. One shorter "..." menu in an opened mail (since 7.12.10.4)
 
-- A conversation with one mail has only the menu in the top bar; the "..." of the mail is hidden as
-  long as the top bar has a menu. That menu then also has the mail's own actions (reply, reply all,
-  forward, print, report phishing, headers, HTML, light/dark mode). With several mails each mail
-  keeps its own menu, and the top menu is for the whole conversation, as upstream.
-- The menu in the top bar leaves out the actions the toolbar already shows.
-- Both menus show the mail and move actions (star, label, trash, ...) as a grid of icons with short
+- Only the menu in the top bar; the "..." of the mails is hidden as long as the top bar has a menu.
+- One mail: the menu also has the mail's own actions (reply, forward, print, report phishing, headers,
+  HTML, light/dark mode) and leaves out the actions the toolbar already shows.
+- Several mails (since 7.12.10.5; 7.12.10.4 kept the menus of the mails): the menu has the actions of
+  the conversation and of all its mails, including those of the toolbar. After a tap it asks for the
+  mail ("All emails" first, if the action exists for the conversation). Print and light/dark mode are
+  offered only for opened mails, drafts not at all. Snooze and "customize toolbar" do not ask.
+  `TavuMessageChoices`, `TavuMessageChooser`, `tavuWithMessageChoices`, `res/values*/strings_tavu.xml`
+  in `mail-message/presentation`.
+- The menu shows the mail and move actions (star, label, trash, ...) as a grid of icons with short
   labels (four in a row); the other actions (print, headers, customize toolbar, ...) stay rows.
 - Files: `mail-message/presentation/.../ui/bottomsheet/DetailMoreActionsBottomSheetContent.kt`
   (`TavuActionGrid`), `.../model/bottomsheet/BottomSheetStates.kt` and

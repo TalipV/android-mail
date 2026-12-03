@@ -33,6 +33,7 @@ import ch.protonmail.android.mailattachments.domain.model.AttachmentOpenMode
 import ch.protonmail.android.mailattachments.domain.usecase.GetAttachmentIntentValues
 import ch.protonmail.android.mailcommon.domain.annotation.MissingRustApi
 import ch.protonmail.android.mailcommon.domain.coroutines.IODispatcher
+import ch.protonmail.android.mailcommon.domain.model.Action
 import ch.protonmail.android.mailcommon.domain.model.AvailableActions
 import ch.protonmail.android.mailcommon.domain.model.ConversationId
 import ch.protonmail.android.mailcommon.domain.model.isOfflineError
@@ -40,6 +41,7 @@ import ch.protonmail.android.mailcommon.presentation.mapper.ActionUiModelMapper
 import ch.protonmail.android.mailcommon.presentation.model.AvatarUiModel
 import ch.protonmail.android.mailcommon.presentation.model.BottomBarEvent
 import ch.protonmail.android.mailcommon.presentation.model.BottomBarTarget
+import ch.protonmail.android.mailcommon.presentation.model.TextUiModel
 import ch.protonmail.android.mailcontact.domain.usecase.FindContactByEmail
 import ch.protonmail.android.mailconversation.domain.entity.ConversationDetailEntryPoint
 import ch.protonmail.android.mailconversation.domain.entity.ConversationError
@@ -148,6 +150,7 @@ import ch.protonmail.android.mailmessage.presentation.model.bottomsheet.DetailMo
 import ch.protonmail.android.mailmessage.presentation.model.bottomsheet.LabelAsBottomSheetState
 import ch.protonmail.android.mailmessage.presentation.model.bottomsheet.MoveToBottomSheetState
 import ch.protonmail.android.mailmessage.presentation.model.bottomsheet.SnoozeSheetState
+import ch.protonmail.android.mailmessage.presentation.model.bottomsheet.TavuMessageChoices
 import ch.protonmail.android.mailpadlocks.presentation.EncryptionInfoBottomSheetEvent
 import ch.protonmail.android.mailsession.domain.usecase.ExecuteWhenOnline
 import ch.protonmail.android.mailsession.domain.usecase.ObservePrimaryUserId
@@ -1187,6 +1190,71 @@ class ConversationDetailViewModel @AssistedInject constructor(
         )
     }
 
+    // TAVU: with several mails, the menu has the actions of the conversation and of all its mails
+    private suspend fun DataLoaded.tavuWithMessageChoices(
+        userId: UserId,
+        labelId: LabelId,
+        action: ConversationDetailViewAction.RequestConversationMoreActionsBottomSheet
+    ): DataLoaded? {
+        val messages = (state.value.messagesState as? ConversationDetailsMessagesState.Data)?.messages.orEmpty()
+        if (messages.size < 2) return null
+
+        val choices = mutableListOf<TavuMessageChoices.Message>()
+        val messageActions = mutableListOf<AvailableActions>()
+        // newest first
+        messages.reversed().forEach { message ->
+            val expanded = message as? ConversationDetailMessageUiModel.Expanded
+            val collapsed = message as? ConversationDetailMessageUiModel.Collapsed
+                ?: (message as? ConversationDetailMessageUiModel.Expanding)?.collapsed
+            if (collapsed?.isDraft == true || expanded?.messageDetailHeaderUiModel?.hasMoreActions == false) {
+                return@forEach
+            }
+
+            val available = getMoreActionsBottomSheetData.forMessage(
+                MoreMessageActionsBottomSheetDataPayload(
+                    userId,
+                    labelId,
+                    MessageId(message.messageId.id),
+                    tavuThemeOptions(action.currentTheme, expanded),
+                    action.entryPoint,
+                    messageSubject
+                )
+            )?.availableActions?.tavuUsableFor(isExpanded = expanded != null) ?: return@forEach
+
+            messageActions += available
+            choices += TavuMessageChoices.Message(
+                id = message.messageId.id,
+                sender = (expanded?.messageDetailHeaderUiModel?.sender ?: collapsed?.sender)?.participantName.orEmpty(),
+                time = expanded?.messageDetailHeaderUiModel?.time ?: collapsed?.shortTime ?: TextUiModel(""),
+                actions = with(available) { replyActions + mailboxItemActions + moveActions + genericActions }.toSet()
+            )
+        }
+        if (choices.isEmpty()) return null
+
+        return copy(
+            availableActions = AvailableActions(
+                replyActions = messageActions.flatMap { it.replyActions }.distinct().sorted(),
+                mailboxItemActions = (availableActions.mailboxItemActions + messageActions.flatMap { it.mailboxItemActions })
+                    .distinct(),
+                moveActions = (availableActions.moveActions + messageActions.flatMap { it.moveActions })
+                    .distinct() - availableActions.mailboxItemActions.toSet(),
+                genericActions = messageActions.flatMap { it.genericActions }.distinct()
+            ),
+            tavuMessageChoices = TavuMessageChoices(
+                conversationActions = (availableActions.mailboxItemActions + availableActions.moveActions).toSet(),
+                messages = choices
+            )
+        )
+    }
+
+    // TAVU: these work only with the body of the mail, which is loaded when the mail is open; a single mail
+    // has no "mark as read" (opening it does that)
+    private fun AvailableActions.tavuUsableFor(isExpanded: Boolean) = copy(
+        mailboxItemActions = mailboxItemActions - Action.MarkRead,
+        genericActions = if (isExpanded) genericActions
+        else genericActions - setOf(Action.Print, Action.ViewInLightMode, Action.ViewInDarkMode)
+    )
+
     private fun tavuSingleExpandedMessage() =
         (state.value.messagesState as? ConversationDetailsMessagesState.Data)
             ?.messages
@@ -1229,8 +1297,11 @@ class ConversationDetailViewModel @AssistedInject constructor(
         )
 
         val moreActions = getMoreActionsBottomSheetData.forConversation(bottomSheetDataPayload)
-            ?.tavuWithSingleMessageActions(userId, labelId, initialEvent)
-            ?.tavuWithoutToolbarActions()
+            ?.let {
+                // with several mails the toolbar's actions stay in the menu, to apply them to a single mail
+                it.tavuWithMessageChoices(userId, labelId, initialEvent)
+                    ?: it.tavuWithSingleMessageActions(userId, labelId, initialEvent).tavuWithoutToolbarActions()
+            }
             ?: return
         emitNewStateFrom(ConversationDetailEvent.ConversationBottomSheetEvent(moreActions))
     }

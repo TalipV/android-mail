@@ -106,6 +106,20 @@ sealed interface MailboxMoreActionsBottomSheetState : BottomSheetContentState {
     }
 }
 
+/** TAVU: to which mails of a conversation each action can be applied. */
+data class TavuMessageChoices(
+    val conversationActions: Set<Action>,
+    val messages: List<Message>
+) {
+
+    data class Message(
+        val id: String,
+        val sender: String,
+        val time: TextUiModel,
+        val actions: Set<Action>
+    )
+}
+
 sealed interface DetailMoreActionsBottomSheetState : BottomSheetContentState {
     data class Data(
         val detailDataUiModel: DetailDataUiModel,
@@ -126,14 +140,17 @@ sealed interface DetailMoreActionsBottomSheetState : BottomSheetContentState {
             val availableActions: AvailableActions,
             val customizeToolbarAction: Action?,
             // TAVU: the only mail of the conversation, whose own actions are merged into this menu
-            val tavuSingleMessageId: String? = null
+            val tavuSingleMessageId: String? = null,
+            // TAVU: the mails to choose from in a conversation with several mails
+            val tavuMessageChoices: TavuMessageChoices? = null
         ) : DetailMoreActionsBottomSheetEvent
     }
 
     data class DetailDataUiModel(
         val headerSubjectText: TextUiModel,
         val messageIdInConversation: String?,
-        val tavuSingleMessageId: String? = null // TAVU
+        val tavuSingleMessageId: String? = null, // TAVU
+        val tavuMessageChoices: TavuMessageChoices? = null // TAVU
     )
 }
 

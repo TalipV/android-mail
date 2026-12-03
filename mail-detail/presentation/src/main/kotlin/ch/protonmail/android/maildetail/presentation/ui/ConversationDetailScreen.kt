@@ -979,9 +979,8 @@ private fun ConversationDetailScreen(
                         onSubjectScrolled = { alpha ->
                             topBarState.updateSubjectAlpha(alpha)
                         },
-                        // TAVU: one mail needs only the menu in the top bar (if that one is there)
-                        showMoreActions = state.messagesState.messages.size > 1 ||
-                            Action.More !in state.bottomBarState.tavuVisibleActions()
+                        // TAVU: only the menu in the top bar (if that one is there)
+                        showMoreActions = Action.More !in state.bottomBarState.tavuVisibleActions()
                     )
                 }
 

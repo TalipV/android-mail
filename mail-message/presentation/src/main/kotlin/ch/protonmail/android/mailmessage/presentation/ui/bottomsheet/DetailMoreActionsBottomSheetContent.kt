@@ -18,6 +18,7 @@
 
 package ch.protonmail.android.mailmessage.presentation.ui.bottomsheet
 
+import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -37,10 +38,15 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -49,6 +55,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import ch.protonmail.android.design.compose.component.ProtonCenteredProgress
 import ch.protonmail.android.design.compose.theme.ProtonDimens
 import ch.protonmail.android.design.compose.theme.ProtonTheme
+import ch.protonmail.android.design.compose.theme.bodyLargeNorm
 import ch.protonmail.android.design.compose.theme.bodyMediumWeak
 import ch.protonmail.android.design.compose.theme.titleLargeNorm
 import ch.protonmail.android.mailcommon.domain.model.Action
@@ -57,7 +64,9 @@ import ch.protonmail.android.mailcommon.presentation.model.ActionUiModel
 import ch.protonmail.android.mailcommon.presentation.model.TextUiModel
 import ch.protonmail.android.mailcommon.presentation.model.string
 import ch.protonmail.android.mailmessage.domain.model.MessageId
+import ch.protonmail.android.mailmessage.presentation.R
 import ch.protonmail.android.mailmessage.presentation.model.bottomsheet.DetailMoreActionsBottomSheetState
+import ch.protonmail.android.mailmessage.presentation.model.bottomsheet.TavuMessageChoices
 import ch.protonmail.android.uicomponents.BottomNavigationBarSpacer
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -93,6 +102,27 @@ fun DetailMoreActionsBottomSheetContent(
     customizeToolbarActionUiModel: ActionUiModel?,
     actionCallbacks: DetailMoreActionsBottomSheetContent.Actions
 ) {
+    // TAVU: in a conversation with several mails the menu asks for the mail the action is for
+    val choices = uiModel.tavuMessageChoices
+    var chosenAction by remember(uiModel) { mutableStateOf<ActionUiModel?>(null) }
+    val pendingAction = chosenAction
+    if (choices != null && pendingAction != null) {
+        BackHandler { chosenAction = null }
+        TavuMessageChooser(
+            action = pendingAction,
+            choices = choices,
+            onAllChosen = { callbackForConversation(pendingAction.action, actionCallbacks).invoke() },
+            onMessageChosen = { callbackForAction(pendingAction.action, actionCallbacks).invoke(MessageId(it)) },
+            onCloseSheet = actionCallbacks.onCloseSheet
+        )
+        return
+    }
+    // asks only if the action exists for single mails
+    val chooseIfNeeded: (ActionUiModel) -> Boolean = { action ->
+        val isNeeded = choices?.messages.orEmpty().any { action.action in it.actions }
+        if (isNeeded) chosenAction = action
+        isNeeded
+    }
 
     Column(
         modifier = Modifier
@@ -116,9 +146,11 @@ fun DetailMoreActionsBottomSheetContent(
 
             // TAVU: in a conversation with one mail, the mail's own actions are part of the conversation's menu
             val messageId = uiModel.messageIdInConversation ?: uiModel.tavuSingleMessageId
-            if (messageId != null && replyActions.isNotEmpty()) {
+            if ((messageId != null || choices != null) && replyActions.isNotEmpty()) {
                 QuickReplyRow(replyActions) { actionUiModel ->
-                    callbackForAction(actionUiModel.action, actionCallbacks).invoke(MessageId(messageId))
+                    if (!chooseIfNeeded(actionUiModel) && messageId != null) {
+                        callbackForAction(actionUiModel.action, actionCallbacks).invoke(MessageId(messageId))
+                    }
                 }
             }
 
@@ -129,7 +161,13 @@ fun DetailMoreActionsBottomSheetContent(
                     modifier = Modifier.padding(top = ProtonDimens.Spacing.Large),
                     items = gridActions,
                     onItemClicked = { actionUiModel ->
-                        resolveCallbackForAction(uiModel.messageIdInConversation, actionUiModel.action, actionCallbacks)
+                        if (!chooseIfNeeded(actionUiModel)) {
+                            resolveCallbackForAction(
+                                uiModel.messageIdInConversation,
+                                actionUiModel.action,
+                                actionCallbacks
+                            )
+                        }
                     }
                 )
             }
@@ -139,7 +177,9 @@ fun DetailMoreActionsBottomSheetContent(
                     modifier = Modifier.padding(top = ProtonDimens.Spacing.Large),
                     items = genericActions,
                     onItemClicked = { actionUiModel ->
-                        resolveCallbackForAction(messageId, actionUiModel.action, actionCallbacks)
+                        if (!chooseIfNeeded(actionUiModel)) {
+                            resolveCallbackForAction(messageId, actionUiModel.action, actionCallbacks)
+                        }
                     }
                 ) { action, onClick ->
                     ActionGroupItem(
@@ -225,6 +265,71 @@ private fun QuickReplyRow(replyActions: ImmutableList<ActionUiModel>, onActionCl
                 onClick = { onActionClicked(action) }
             )
         }
+    }
+}
+
+/** TAVU: "Which email?" with the mails [action] can be applied to, and "All emails" if that is possible too. */
+@Composable
+private fun TavuMessageChooser(
+    action: ActionUiModel,
+    choices: TavuMessageChoices,
+    onAllChosen: () -> Unit,
+    onMessageChosen: (String) -> Unit,
+    onCloseSheet: () -> Unit
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        SheetTitle(
+            modifier = Modifier.fillMaxWidth(),
+            headerSubjectText = TextUiModel(
+                R.string.tavu_choose_message_title,
+                action.description.string()
+            ),
+            onCloseSheetClicked = onCloseSheet
+        )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = ProtonDimens.Spacing.Large)
+                .clip(ProtonTheme.shapes.extraLarge)
+                .background(ProtonTheme.colors.backgroundInvertedSecondary)
+        ) {
+            if (action.action in choices.conversationActions) {
+                TavuChoiceRow(text = stringResource(R.string.tavu_choose_message_all), time = "", onClick = onAllChosen)
+            }
+            choices.messages.filter { action.action in it.actions }.forEach { message ->
+                TavuChoiceRow(
+                    text = message.sender,
+                    time = message.time.string(),
+                    onClick = { onMessageChosen(message.id) }
+                )
+            }
+        }
+        BottomNavigationBarSpacer()
+    }
+}
+
+@Composable
+private fun TavuChoiceRow(
+    text: String,
+    time: String,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(ProtonDimens.Spacing.Large),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            modifier = Modifier.weight(1f),
+            text = text,
+            style = ProtonTheme.typography.bodyLargeNorm,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(text = time, style = ProtonTheme.typography.bodyMediumWeak)
     }
 }
 

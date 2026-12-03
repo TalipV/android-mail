@@ -44,7 +44,7 @@ class DetailMoreActionsBottomSheetReducer @Inject constructor(
 
     private fun DataLoaded.toNewBottomSheetState(currentState: BottomSheetState?): BottomSheetState {
         val headerUiModel = mapper.toHeaderUiModel(messageSubject, messageIdInConversation)
-            .copy(tavuSingleMessageId = tavuSingleMessageId) // TAVU
+            .copy(tavuSingleMessageId = tavuSingleMessageId, tavuMessageChoices = tavuMessageChoices) // TAVU
         val replyActions = availableActions.replyActions.toActionUiModels()
         val messageActions = availableActions.mailboxItemActions.toActionUiModels()
         val moveActions = availableActions.moveActions.toActionUiModels()
