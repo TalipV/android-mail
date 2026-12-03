@@ -79,3 +79,11 @@ of upstream's `main`.
   are removed; toolbar and callbacks go to the top bar state.
 - `.../model/ConversationTopBarState.kt`: `toolbar`, `toolbarActions`.
   `.../ui/PagedConversationDetailScreen.kt`: passes them to the top bar.
+
+## 8. Tooltips for the toolbar icons (since 7.12.10.3)
+
+- `mail-common/presentation/.../ui/TavuActionTooltip.kt` (new): a long press on a toolbar icon shows
+  the action's name (upstream's translated description, e.g. "Move to trash").
+- Used in `mail-detail/presentation/.../ui/DetailScreenTopBar.kt` (`TavuToolbar`) and in
+  `mail-common/presentation/.../ui/FloatingBottomToolbar.kt` (`FloatingToolbarActionIcons`, the
+  toolbar shown while mails are selected in the list).

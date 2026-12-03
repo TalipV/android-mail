@@ -28,9 +28,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
+import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -113,6 +115,7 @@ fun FloatingBottomToolbar(
  * Renders action icons inside the floating toolbar.
  * Uses horizontal three-dots icon for the "More" action.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FloatingToolbarActionIcons(
     actions: ImmutableList<ActionUiModel>,
@@ -123,21 +126,24 @@ fun FloatingToolbarActionIcons(
         if (index > BottomActionBar.MAX_ACTIONS_COUNT) {
             return@forEachIndexed
         }
-        IconButton(
-            onClick = callbackForAction(uiModel.action, viewActionCallbacks, target)
-        ) {
-            if (uiModel.action == Action.More) {
-                Icon(
-                    imageVector = Icons.Default.MoreHoriz,
-                    tint = ProtonTheme.colors.textNorm,
-                    contentDescription = uiModel.contentDescription.string()
-                )
-            } else {
-                Icon(
-                    painter = painterResource(id = uiModel.icon),
-                    tint = ProtonTheme.colors.textNorm,
-                    contentDescription = uiModel.contentDescription.string()
-                )
+        // TAVU: tooltip on long press
+        TavuActionTooltip(uiModel, TooltipAnchorPosition.Above) {
+            IconButton(
+                onClick = callbackForAction(uiModel.action, viewActionCallbacks, target)
+            ) {
+                if (uiModel.action == Action.More) {
+                    Icon(
+                        imageVector = Icons.Default.MoreHoriz,
+                        tint = ProtonTheme.colors.textNorm,
+                        contentDescription = uiModel.contentDescription.string()
+                    )
+                } else {
+                    Icon(
+                        painter = painterResource(id = uiModel.icon),
+                        tint = ProtonTheme.colors.textNorm,
+                        contentDescription = uiModel.contentDescription.string()
+                    )
+                }
             }
         }
     }

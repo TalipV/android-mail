@@ -37,6 +37,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,6 +58,7 @@ import ch.protonmail.android.mailcommon.presentation.compose.MailDimens
 import ch.protonmail.android.mailcommon.presentation.model.BottomBarState
 import ch.protonmail.android.mailcommon.presentation.model.string as asText
 import ch.protonmail.android.mailcommon.presentation.ui.BottomActionBar
+import ch.protonmail.android.mailcommon.presentation.ui.TavuActionTooltip
 import ch.protonmail.android.mailcommon.presentation.ui.callbackForAction
 import ch.protonmail.android.maildetail.presentation.R.drawable
 import ch.protonmail.android.maildetail.presentation.R.plurals
@@ -174,6 +176,7 @@ fun DetailScreenTopBar(
 }
 
 /** TAVU: the same actions as upstream's floating bottom toolbar (incl. the user's customization). */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TavuToolbar(
     toolbar: BottomBarState.Data.Shown,
@@ -183,14 +186,16 @@ private fun TavuToolbar(
     Row(modifier = modifier) {
         // same limit as FloatingToolbarActionIcons
         toolbar.actions.take(BottomActionBar.MAX_ACTIONS_COUNT + 1).forEach { uiModel ->
-            IconButton(
-                onClick = { callbackForAction(uiModel.action, toolbarActions(), toolbar.target)() }
-            ) {
-                Icon(
-                    painter = painterResource(id = uiModel.icon),
-                    tint = ProtonTheme.colors.textNorm,
-                    contentDescription = uiModel.contentDescription.asText()
-                )
+            TavuActionTooltip(uiModel, TooltipAnchorPosition.Below) {
+                IconButton(
+                    onClick = { callbackForAction(uiModel.action, toolbarActions(), toolbar.target)() }
+                ) {
+                    Icon(
+                        painter = painterResource(id = uiModel.icon),
+                        tint = ProtonTheme.colors.textNorm,
+                        contentDescription = uiModel.contentDescription.asText()
+                    )
+                }
             }
         }
     }
