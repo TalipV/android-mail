@@ -46,3 +46,14 @@ of upstream's `main`.
 - `.github/workflows/build.yml`: builds `prodRelease` (without the Sentry uploads, which need
   Proton's account); `tavu` refreshes the prerelease `latest`.
 - `CLAUDE.md`, `TAVU_CHANGES.md`.
+
+## 5. No Sentry uploads (crash reports)
+
+- `.github/workflows/build.yml` skips `:app:uploadSentryProguardMappingsProdRelease` and
+  `:app:uploadSentryNativeSymbolsForProdRelease`. They upload data that makes crash reports
+  readable to Proton's Sentry account, which we do not have; with them the build fails ("An
+  organization ID or slug is required"). Wanted by Talip: crash reports to Proton do not matter.
+- The app itself is unchanged by this. Without `SENTRY_DSN_MAIL` / `SENTRY_DSN_ACCOUNT` at build time
+  (we set neither) Sentry is effectively off in forks, see upstream's README.
+- Consequence for us: release code is obfuscated, so to read a crash log of our own app we need the
+  `mapping.txt` of exactly that build. CI does not keep it yet.
