@@ -22,6 +22,7 @@ import arrow.core.Either
 import arrow.core.left
 import arrow.core.raise.either
 import arrow.core.right
+import ch.protonmail.android.mailcommon.data.TavuLocalMessageId
 import ch.protonmail.android.mailcommon.data.mapper.LocalMessageId
 import ch.protonmail.android.mailcommon.data.mapper.LocalMessageMetadata
 import ch.protonmail.android.mailcommon.data.mapper.RemoteMessageId
@@ -51,6 +52,9 @@ class CreateRustMessageAccessor @Inject constructor() {
         session: MailUserSessionWrapper,
         remoteMessageId: RemoteMessageId
     ): Either<DataError, LocalMessageMetadata> = either {
+        // TAVU: tap on one of our own notifications
+        TavuLocalMessageId.decode(remoteMessageId.value)?.let { return invoke(session, it) }
+
         when (
             val result = resolveMessageFromPushNotification(
                 session = session.getRustUserSession(),

@@ -120,3 +120,18 @@ of upstream's `main`.
   `res/values*/strings_tavu_update.xml` (new), provider in `AndroidManifest.xml`.
 - It needs a public repository and the release title "TAVU <version> (...)" that the CI writes. If
   the repository becomes private, the check finds nothing without any message.
+
+## 11. Notifications for new mails without push (since 7.12.10.7)
+
+Proton's push needs Proton's Firebase data, which we do not have (section 1). Instead the app looks
+for new mails itself about every 15 minutes (the shortest interval Android allows; later when the
+phone saves energy). Inbox only. The first check only remembers the mails that are there; while the app
+is open nothing is shown. Mails that were read in the meantime lose their notification.
+
+- `mail-notifications/.../tavu/` (new): `TavuMailCheckWorker.kt`, `TavuMailCheck.kt`,
+  `TavuNotificationAction.kt` (archive, trash, mark as read). The notifications are Proton's own
+  (`ProcessNewMessagePushNotification`).
+- `mail-common/data/.../TavuLocalMessageId.kt` (new): we know only the local id of a mail; it travels in
+  place of the server id. Unpacked in `CreateRustMessageAccessor.kt` (tap on the notification) and
+  `PushNotificationActionsBroadcastReceiver.kt` (buttons).
+- `BackgroundExecutionInitializer.kt`: starts the regular check.

@@ -21,6 +21,7 @@ package ch.protonmail.android.mailnotifications.data.local
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import ch.protonmail.android.mailcommon.data.TavuLocalMessageId
 import ch.protonmail.android.mailcommon.domain.coroutines.AppScope
 import ch.protonmail.android.mailnotifications.data.model.QuickActionPayloadData
 import ch.protonmail.android.mailnotifications.data.usecase.ExecutePushNotificationAction
@@ -29,6 +30,7 @@ import ch.protonmail.android.mailnotifications.domain.model.PushNotificationPend
 import ch.protonmail.android.mailnotifications.domain.usecase.DismissEmailNotificationsForUser
 import ch.protonmail.android.mailnotifications.domain.usecase.actions.CreateNotificationAction.Companion.NotificationActionIntentExtraKey
 import ch.protonmail.android.mailnotifications.domain.usecase.actions.CreateNotificationAction.Companion.NotificationDismissalIntentExtraKey
+import ch.protonmail.android.mailnotifications.tavu.TavuNotificationAction
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
@@ -43,6 +45,9 @@ internal class PushNotificationActionsBroadcastReceiver @Inject constructor() : 
 
     @Inject
     lateinit var executePushNotificationAction: ExecutePushNotificationAction
+
+    @Inject
+    lateinit var tavuNotificationAction: TavuNotificationAction // TAVU
 
     @Inject
     lateinit var dismissEmailNotificationsForUser: DismissEmailNotificationsForUser
@@ -73,9 +78,14 @@ internal class PushNotificationActionsBroadcastReceiver @Inject constructor() : 
 
     private fun handleNotificationAction(actionData: PushNotificationPendingIntentPayloadData) {
         val userId = UserId(actionData.userId)
+        val tavuLocalId = TavuLocalMessageId.decode(actionData.messageId)
         val quickActionData = QuickActionPayloadData(userId, actionData.messageId, actionData.action)
 
         coroutineScope.launch {
+            if (tavuLocalId != null) { // TAVU: our own notification
+                tavuNotificationAction(userId, tavuLocalId, actionData.action)
+                return@launch
+            }
             executePushNotificationAction(quickActionData)
                 .onLeft { Timber.e("Error performing quick action $actionData - $it") }
                 .onRight { Timber.d("Quick action executed with success - '${actionData.action}'") }

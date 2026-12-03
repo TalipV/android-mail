@@ -22,6 +22,7 @@ import android.content.Context
 import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.startup.Initializer
 import ch.protonmail.android.initializer.WorkManagerInitializer
+import ch.protonmail.android.mailnotifications.tavu.TavuMailCheck
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
@@ -39,6 +40,7 @@ internal class BackgroundExecutionInitializer : Initializer<Unit> {
         val lifecycle = ProcessLifecycleOwner.Companion.get().lifecycle
         lifecycle.addObserver(entryPoint.lifecycleObserver())
         lifecycle.addObserver(entryPoint.contentIndexingLifecycleObserver())
+        TavuMailCheck.schedule(context.applicationContext) // TAVU: instead of push
     }
 
     override fun dependencies(): List<Class<out Initializer<*>>> = listOf(WorkManagerInitializer::class.java)
