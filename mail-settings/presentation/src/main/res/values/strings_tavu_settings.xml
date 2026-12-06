@@ -3,4 +3,11 @@
 <resources>
     <string name="tavu_settings_allow_screenshots">Allow screenshots and app preview</string>
     <string name="tavu_settings_allow_screenshots_hint">Screenshots of the app and its preview in the recent apps. Sign-in and the PIN lock are always protected.</string>
+    <string name="tavu_settings_mail_check_wifi">Check for new mail on Wi-Fi</string>
+    <string name="tavu_settings_mail_check_mobile">Check for new mail on mobile data</string>
+    <string name="tavu_settings_mail_check_hint">Android checks at most every 15 minutes, and later while the phone saves energy.</string>
+    <string name="tavu_settings_mail_check_minutes">Every %1$d minutes</string>
+    <string name="tavu_settings_mail_check_hour">Every hour</string>
+    <string name="tavu_settings_mail_check_hours">Every %1$d hours</string>
+    <string name="tavu_settings_mail_check_never">Never</string>
 </resources>

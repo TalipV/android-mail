@@ -58,6 +58,7 @@ import ch.protonmail.android.design.compose.theme.ProtonTheme
 import ch.protonmail.android.mailcommon.presentation.model.TextUiModel
 import ch.protonmail.android.mailcommon.presentation.model.string
 import ch.protonmail.android.mailsettings.presentation.R
+import ch.protonmail.android.mailsettings.presentation.appsettings.tavu.TavuMailCheckSettingItem
 import ch.protonmail.android.mailsettings.presentation.appsettings.tavu.TavuScreenshotsSettingItem
 import ch.protonmail.android.mailsettings.presentation.settings.MainSettingsHeader
 import ch.protonmail.android.mailsettings.presentation.settings.SettingsItemDivider
@@ -154,6 +155,10 @@ private fun AppSettingsScreenContent(
 
                 // TAVU: screenshots and the preview in the recent apps
                 TavuScreenshotsSettingItem()
+                Spacer(modifier = Modifier.height(ProtonDimens.Spacing.ExtraLarge))
+
+                // TAVU: how often to look for new mails (no push)
+                TavuMailCheckSettingItem()
                 Spacer(modifier = Modifier.height(ProtonDimens.Spacing.ExtraLarge))
 
                 AppIconSettingsItem(appIconName = state.settings.appIconName, onClick = actions.onAppIconSettingsClick)

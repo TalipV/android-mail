@@ -3,4 +3,11 @@
 <resources>
     <string name="tavu_settings_allow_screenshots">Bildschirmfotos und App-Vorschau zulassen</string>
     <string name="tavu_settings_allow_screenshots_hint">Bildschirmfotos der App und ihre Vorschau in der App-Übersicht. Anmeldung und PIN-Sperre sind immer geschützt.</string>
+    <string name="tavu_settings_mail_check_wifi">Neue Mails prüfen im WLAN</string>
+    <string name="tavu_settings_mail_check_mobile">Neue Mails prüfen mit mobilen Daten</string>
+    <string name="tavu_settings_mail_check_hint">Android prüft höchstens alle 15 Minuten, im Energiesparmodus seltener.</string>
+    <string name="tavu_settings_mail_check_minutes">Alle %1$d Minuten</string>
+    <string name="tavu_settings_mail_check_hour">Jede Stunde</string>
+    <string name="tavu_settings_mail_check_hours">Alle %1$d Stunden</string>
+    <string name="tavu_settings_mail_check_never">Nie</string>
 </resources>

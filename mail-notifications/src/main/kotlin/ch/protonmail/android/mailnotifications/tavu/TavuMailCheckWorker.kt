@@ -1,16 +1,10 @@
 package ch.protonmail.android.mailnotifications.tavu
 
-import java.util.concurrent.TimeUnit
 import android.app.ActivityManager
 import android.content.Context
 import androidx.core.content.edit
 import androidx.hilt.work.HiltWorker
-import androidx.work.Constraints
 import androidx.work.CoroutineWorker
-import androidx.work.ExistingPeriodicWorkPolicy
-import androidx.work.NetworkType
-import androidx.work.PeriodicWorkRequestBuilder
-import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import arrow.core.getOrElse
 import ch.protonmail.android.mailcommon.data.TavuLocalMessageId
@@ -47,8 +41,8 @@ import uniffi.mail_uniffi.scrollMessagesForLabel
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * TAVU: Proton's push (Firebase) cannot reach this app, so it looks for new mails itself, about every
- * 15 minutes, and shows them with Proton's own notifications. Inbox only.
+ * TAVU: Proton's push (Firebase) cannot reach this app, so it looks for new mails itself, in the
+ * intervals of the settings (see [TavuMailCheck]), and shows them with Proton's own notifications. Inbox only.
  */
 @HiltWorker
 internal class TavuMailCheckWorker @AssistedInject constructor(
@@ -57,7 +51,8 @@ internal class TavuMailCheckWorker @AssistedInject constructor(
     private val mailSessionRepository: MailSessionRepository,
     private val userSessionRepository: UserSessionRepository,
     private val processNewMessagePushNotification: ProcessNewMessagePushNotification,
-    private val dismissEmailNotificationsForUser: DismissEmailNotificationsForUser
+    private val dismissEmailNotificationsForUser: DismissEmailNotificationsForUser,
+    private val notifiedMails: TavuNotifiedMails
 ) : CoroutineWorker(context, params) {
 
     private val preferences = context.getSharedPreferences("tavu_mail_check", Context.MODE_PRIVATE)
@@ -74,6 +69,7 @@ internal class TavuMailCheckWorker @AssistedInject constructor(
                         Timber.tag(TAG).w(e, "check failed")
                     }
                 }
+                notifiedMails.cleanUp()
             }
         } ?: Timber.tag(TAG).w("check timed out")
         return Result.success()
@@ -103,16 +99,19 @@ internal class TavuMailCheckWorker @AssistedInject constructor(
                 !message.unread -> dismissEmailNotificationsForUser(userId, notificationMessageId.hashCode(), true)
                 // the time keeps old mails out that were marked unread or moved back
                 id in seen || message.time.toLong() < lastNewest - LATE_MAIL_SECONDS || isOpen -> Unit
-                else -> processNewMessagePushNotification(
-                    LocalPushNotification.Message.NewMessage(
-                        LocalPushNotificationData.UserPushData(userId, email),
-                        LocalPushNotificationData.MessagePushData.NewMessagePushData(
-                            sender = PushNotificationSenderData(message.sender.name, message.sender.address, ""),
-                            messageId = notificationMessageId,
-                            content = message.subject
+                else -> {
+                    processNewMessagePushNotification(
+                        LocalPushNotification.Message.NewMessage(
+                            LocalPushNotificationData.UserPushData(userId, email),
+                            LocalPushNotificationData.MessagePushData.NewMessagePushData(
+                                sender = PushNotificationSenderData(message.sender.name, message.sender.address, ""),
+                                messageId = notificationMessageId,
+                                content = message.subject
+                            )
                         )
                     )
-                )
+                    notifiedMails.add(userId, message.id)
+                }
             }
         }
         // the previous ones too: a mail can leave the newest ones and come back
@@ -178,20 +177,10 @@ internal class TavuMailCheckWorker @AssistedInject constructor(
     companion object {
 
         private const val TAG = "TavuMailCheck"
-        private const val WORK_NAME = "tavu_mail_check"
-        private const val INTERVAL_MINUTES = 15L // the shortest one Android allows
         private const val TOTAL_TIMEOUT_MS = 180_000L
         private const val LIST_TIMEOUT_MS = 30_000L
         private const val LIST_SETTLE_MS = 3_000L
         private const val LATE_MAIL_SECONDS = 3_600L
         private const val MAX_REMEMBERED = 500
-
-        fun schedule(context: Context) {
-            val request = PeriodicWorkRequestBuilder<TavuMailCheckWorker>(INTERVAL_MINUTES, TimeUnit.MINUTES)
-                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
-                .build()
-            WorkManager.getInstance(context)
-                .enqueueUniquePeriodicWork(WORK_NAME, ExistingPeriodicWorkPolicy.KEEP, request)
-        }
     }
 }

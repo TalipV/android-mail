@@ -41,6 +41,7 @@ internal class BackgroundExecutionInitializer : Initializer<Unit> {
         lifecycle.addObserver(entryPoint.lifecycleObserver())
         lifecycle.addObserver(entryPoint.contentIndexingLifecycleObserver())
         TavuMailCheck.schedule(context.applicationContext) // TAVU: instead of push
+        TavuMailCheck.watchWhileOpen(context.applicationContext, lifecycle) // TAVU: take back notifications
     }
 
     override fun dependencies(): List<Class<out Initializer<*>>> = listOf(WorkManagerInitializer::class.java)

@@ -94,6 +94,7 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.hilt.work)
+    implementation(libs.androidx.lifecycle.process) // TAVU: TavuMailCheck.watchWhileOpen
     implementation(libs.androidx.work.runtimeKtx)
     implementation(libs.arrow.core)
     implementation(libs.dagger.hilt.android)

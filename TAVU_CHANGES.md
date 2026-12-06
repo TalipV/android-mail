@@ -124,9 +124,10 @@ of upstream's `main`.
 ## 11. Notifications for new mails without push (since 7.12.10.7)
 
 Proton's push needs Proton's Firebase data, which we do not have (section 1). Instead the app looks
-for new mails itself about every 15 minutes (the shortest interval Android allows; later when the
-phone saves energy). Inbox only. The first check only remembers the mails that are there; while the app
-is open nothing is shown. Mails that were read in the meantime lose their notification.
+for new mails itself, in the intervals of section 13 (at least 15 minutes, the shortest interval
+Android allows; later when the phone saves energy). Inbox only. The first check only remembers the
+mails that are there; while the app is open nothing is shown. Mails that were read in the meantime
+lose their notification (see section 13 for how fast).
 
 - `mail-notifications/.../tavu/` (new): `TavuMailCheckWorker.kt`, `TavuMailCheck.kt`,
   `TavuNotificationAction.kt` (archive, trash, mark as read). The notifications are Proton's own
@@ -148,3 +149,21 @@ is open nothing is shown. Mails that were read in the meantime lose their notifi
 - `mail-settings/presentation/.../appsettings/tavu/TavuScreenshotsSettingItem.kt` (new, with its view
   model), `appsettings/AppSettingsScreen.kt`, `app/.../callbacks/SecureActivityLifecycleCallbacks.kt`,
   strings `res/values*/strings_tavu_settings.xml` (new).
+
+## 13. Notifications go away at once; check intervals in the settings (since 7.12.10.10)
+
+- A notification goes away as soon as its mail is read, archived, moved out of the inbox or deleted,
+  in this app or on another device. `TavuNotifiedMails` remembers the mails our notifications show
+  (shared preferences `tavu_mail_check`, `notified_<user>`) and asks the local database for their
+  state: every 2 seconds while the app is open (`TavuMailCheck.watchWhileOpen`, started in
+  `BackgroundExecutionInitializer.kt`), once more when the app goes to the background, and after every
+  check. Changes from another device count once the app has received them.
+- Settings, "App": "Check for new mail on Wi-Fi" and "... on mobile data" ("Neue Mails prüfen im
+  WLAN" / "mit mobilen Daten"): 15, 30 minutes, 1, 2, 4 hours or never; default 15 minutes. Two
+  periodic works, `tavu_mail_check_wifi` (unmetered network) and `tavu_mail_check_mobile` (metered
+  network); the single work `tavu_mail_check` of earlier versions is cancelled. A Wi-Fi hotspot that
+  Android counts as metered uses the mobile interval.
+- `mail-notifications/.../tavu/`: `TavuNotifiedMails.kt`, `TavuNotificationIds.kt` (new),
+  `TavuMailCheck.kt`, `TavuMailCheckWorker.kt`; `mail-notifications/build.gradle.kts`
+  (lifecycle-process); `mail-settings/presentation/.../appsettings/tavu/TavuMailCheckSettingItem.kt`
+  (new), `appsettings/AppSettingsScreen.kt`, strings `res/values*/strings_tavu_settings.xml`.
