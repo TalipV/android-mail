@@ -21,6 +21,7 @@ package ch.protonmail.android.callbacks
 import java.lang.ref.WeakReference
 import android.app.Activity
 import android.app.Application.ActivityLifecycleCallbacks
+import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
 import arrow.core.getOrElse
@@ -108,10 +109,20 @@ internal class SecureActivityLifecycleCallbacks @Inject constructor(
 
     private fun setSecureFlags(activity: Activity) {
         activity.window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
+        tavuSetRecentsPreview(activity, enabled = false)
     }
 
     private fun clearSecureFlags(activity: Activity) {
         activity.window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        tavuSetRecentsPreview(activity, enabled = true)
+    }
+
+    // TAVU: the preview in the recent apps follows the same setting (MainActivity switches it off for
+    // every release build in onCreate; this runs later, in onResume)
+    private fun tavuSetRecentsPreview(activity: Activity, enabled: Boolean) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            activity.setRecentsScreenshotEnabled(enabled)
+        }
     }
 
     private fun Activity.isSecureActivity(): Boolean = when (this) {

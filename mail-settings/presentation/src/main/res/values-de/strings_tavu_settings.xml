@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TAVU: own strings of the settings -->
+<resources>
+    <string name="tavu_settings_allow_screenshots">Bildschirmfotos und App-Vorschau zulassen</string>
+    <string name="tavu_settings_allow_screenshots_hint">Bildschirmfotos der App und ihre Vorschau in der App-Übersicht. Anmeldung und PIN-Sperre sind immer geschützt.</string>
+</resources>

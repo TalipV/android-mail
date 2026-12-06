@@ -58,6 +58,7 @@ import ch.protonmail.android.design.compose.theme.ProtonTheme
 import ch.protonmail.android.mailcommon.presentation.model.TextUiModel
 import ch.protonmail.android.mailcommon.presentation.model.string
 import ch.protonmail.android.mailsettings.presentation.R
+import ch.protonmail.android.mailsettings.presentation.appsettings.tavu.TavuScreenshotsSettingItem
 import ch.protonmail.android.mailsettings.presentation.settings.MainSettingsHeader
 import ch.protonmail.android.mailsettings.presentation.settings.SettingsItemDivider
 import ch.protonmail.android.mailupselling.domain.model.UpsellingEntryPoint
@@ -149,6 +150,10 @@ private fun AppSettingsScreenContent(
                     onClick = actions.onAutoLockClick
                 )
 
+                Spacer(modifier = Modifier.height(ProtonDimens.Spacing.ExtraLarge))
+
+                // TAVU: screenshots and the preview in the recent apps
+                TavuScreenshotsSettingItem()
                 Spacer(modifier = Modifier.height(ProtonDimens.Spacing.ExtraLarge))
 
                 AppIconSettingsItem(appIconName = state.settings.appIconName, onClick = actions.onAppIconSettingsClick)

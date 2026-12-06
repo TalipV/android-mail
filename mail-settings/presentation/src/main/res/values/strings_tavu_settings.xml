@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TAVU: own strings of the settings -->
+<resources>
+    <string name="tavu_settings_allow_screenshots">Allow screenshots and app preview</string>
+    <string name="tavu_settings_allow_screenshots_hint">Screenshots of the app and its preview in the recent apps. Sign-in and the PIN lock are always protected.</string>
+</resources>

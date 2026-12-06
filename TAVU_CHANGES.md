@@ -135,3 +135,16 @@ is open nothing is shown. Mails that were read in the meantime lose their notifi
   place of the server id. Unpacked in `CreateRustMessageAccessor.kt` (tap on the notification) and
   `PushNotificationActionsBroadcastReceiver.kt` (buttons).
 - `BackgroundExecutionInitializer.kt`: starts the regular check.
+
+## 12. Setting for screenshots and the app preview (since 7.12.10.9)
+
+- Settings, "App": "Allow screenshots and app preview" ("Bildschirmfotos und App-Vorschau zulassen").
+  It switches upstream's stored setting "Prevent taking screenshots" (default: allowed), which
+  `SecureActivityLifecycleCallbacks` already applied, but which no screen led to any more. Sign-in,
+  adding an account, two-factor and the PIN lock stay protected either way (upstream).
+- The preview in the recent apps follows the same setting (Android 13+). Upstream switched it off for
+  every release build in `MainActivity.disableRecentAppsScreenshotPreview`; the callbacks set it again
+  on every resume.
+- `mail-settings/presentation/.../appsettings/tavu/TavuScreenshotsSettingItem.kt` (new, with its view
+  model), `appsettings/AppSettingsScreen.kt`, `app/.../callbacks/SecureActivityLifecycleCallbacks.kt`,
+  strings `res/values*/strings_tavu_settings.xml` (new).
