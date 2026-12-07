@@ -22,6 +22,8 @@ import dagger.assisted.AssistedInject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import me.proton.core.domain.entity.UserId
 import timber.log.Timber
@@ -58,6 +60,16 @@ internal class TavuMailCheckWorker @AssistedInject constructor(
     private val preferences = context.getSharedPreferences("tavu_mail_check", Context.MODE_PRIVATE)
 
     override suspend fun doWork(): Result {
+        try {
+            // the periodic check and the chain of single checks must not notify the same mail twice
+            running.withLock { checkAll() }
+        } finally {
+            TavuMailCheck.planNext(context, inputData.getString(TavuMailCheck.KEY_NETWORK))
+        }
+        return Result.success()
+    }
+
+    private suspend fun checkAll() {
         withTimeoutOrNull(TOTAL_TIMEOUT_MS) {
             mailSessionRepository.runInRustBackground {
                 userSessionRepository.getReadyUserIds().forEach { userId ->
@@ -72,7 +84,6 @@ internal class TavuMailCheckWorker @AssistedInject constructor(
                 notifiedMails.cleanUp()
             }
         } ?: Timber.tag(TAG).w("check timed out")
-        return Result.success()
     }
 
     private suspend fun check(userId: UserId) {
@@ -177,6 +188,7 @@ internal class TavuMailCheckWorker @AssistedInject constructor(
     companion object {
 
         private const val TAG = "TavuMailCheck"
+        private val running = Mutex()
         private const val TOTAL_TIMEOUT_MS = 180_000L
         private const val LIST_TIMEOUT_MS = 30_000L
         private const val LIST_SETTLE_MS = 3_000L

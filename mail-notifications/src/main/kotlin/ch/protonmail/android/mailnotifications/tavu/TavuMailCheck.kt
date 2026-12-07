@@ -8,9 +8,12 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
+import androidx.work.workDataOf
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
@@ -26,8 +29,13 @@ import kotlinx.coroutines.launch
 /** TAVU: the regular check for new mails, its intervals, and taking back notifications of read mails. */
 object TavuMailCheck {
 
-    /** The intervals the settings offer, in minutes; 0 = never. 15 is the shortest one Android allows. */
-    val intervalChoices = listOf(15, 30, 60, 120, 240, 0)
+    /**
+     * The intervals the settings offer, in minutes; 0 = never. Below 15 minutes (the shortest periodic
+     * work Android allows) each check plans the next one itself.
+     */
+    val intervalChoices = listOf(5, 15, 30, 60, 120, 240, 0)
+
+    private const val PERIODIC_MIN_MINUTES = 15
 
     private const val DEFAULT_MINUTES = 15
     private const val SETTINGS = "tavu_mail_check_settings"
@@ -36,11 +44,13 @@ object TavuMailCheck {
     private const val OLD_WORK_NAME = "tavu_mail_check"
     private const val WIFI_WORK_NAME = "tavu_mail_check_wifi"
     private const val MOBILE_WORK_NAME = "tavu_mail_check_mobile"
+    private const val CHAIN_SUFFIX = "_chain"
+    internal const val KEY_NETWORK = "network"
     private const val WATCH_INTERVAL_MS = 2_000L
 
-    fun wifiMinutes(context: Context): Int = settings(context).getInt(KEY_WIFI, DEFAULT_MINUTES)
+    fun wifiMinutes(context: Context): Int = Check.Wifi.minutes(context)
 
-    fun mobileMinutes(context: Context): Int = settings(context).getInt(KEY_MOBILE, DEFAULT_MINUTES)
+    fun mobileMinutes(context: Context): Int = Check.Mobile.minutes(context)
 
     fun setWifiMinutes(context: Context, minutes: Int) {
         settings(context).edit { putInt(KEY_WIFI, minutes) }
@@ -56,24 +66,63 @@ object TavuMailCheck {
     fun schedule(context: Context) {
         val workManager = WorkManager.getInstance(context)
         workManager.cancelUniqueWork(OLD_WORK_NAME) // the single check before 7.12.10.10
-        schedule(workManager, WIFI_WORK_NAME, NetworkType.UNMETERED, wifiMinutes(context))
-        schedule(workManager, MOBILE_WORK_NAME, NetworkType.METERED, mobileMinutes(context))
+        Check.entries.forEach { check -> schedule(workManager, check, check.minutes(context)) }
     }
 
     private fun schedule(
         workManager: WorkManager,
-        name: String,
-        networkType: NetworkType,
+        check: Check,
         minutes: Int
     ) {
         if (minutes <= 0) {
-            workManager.cancelUniqueWork(name)
+            workManager.cancelUniqueWork(check.workName)
+            workManager.cancelUniqueWork(check.workName + CHAIN_SUFFIX)
             return
         }
-        val request = PeriodicWorkRequestBuilder<TavuMailCheckWorker>(minutes.toLong(), TimeUnit.MINUTES)
-            .setConstraints(Constraints.Builder().setRequiredNetworkType(networkType).build())
+        // below 15 minutes this one only steps in when the chain of single checks broke off
+        val periodicMinutes = maxOf(minutes, PERIODIC_MIN_MINUTES).toLong()
+        val request = PeriodicWorkRequestBuilder<TavuMailCheckWorker>(periodicMinutes, TimeUnit.MINUTES)
+            .setConstraints(check.constraints())
             .build()
-        workManager.enqueueUniquePeriodicWork(name, ExistingPeriodicWorkPolicy.UPDATE, request)
+        workManager.enqueueUniquePeriodicWork(check.workName, ExistingPeriodicWorkPolicy.UPDATE, request)
+        if (minutes < PERIODIC_MIN_MINUTES) {
+            enqueueNext(workManager, check, minutes, ExistingWorkPolicy.KEEP)
+        } else {
+            workManager.cancelUniqueWork(check.workName + CHAIN_SUFFIX)
+        }
+    }
+
+    /** Called at the end of a single check: plans the next one while the interval is below 15 minutes. */
+    internal fun planNext(context: Context, network: String?) {
+        val check = Check.entries.firstOrNull { it.name == network } ?: return
+        val minutes = check.minutes(context)
+        if (minutes in 1 until PERIODIC_MIN_MINUTES) {
+            // APPEND: this work is still running and must not be cancelled by its successor
+            enqueueNext(WorkManager.getInstance(context), check, minutes, ExistingWorkPolicy.APPEND_OR_REPLACE)
+        }
+    }
+
+    private fun enqueueNext(
+        workManager: WorkManager,
+        check: Check,
+        minutes: Int,
+        policy: ExistingWorkPolicy
+    ) {
+        val request = OneTimeWorkRequestBuilder<TavuMailCheckWorker>()
+            .setInitialDelay(minutes.toLong(), TimeUnit.MINUTES)
+            .setConstraints(check.constraints())
+            .setInputData(workDataOf(KEY_NETWORK to check.name))
+            .build()
+        workManager.enqueueUniqueWork(check.workName + CHAIN_SUFFIX, policy, request)
+    }
+
+    private enum class Check(val workName: String, val networkType: NetworkType, val key: String) {
+        Wifi(WIFI_WORK_NAME, NetworkType.UNMETERED, KEY_WIFI),
+        Mobile(MOBILE_WORK_NAME, NetworkType.METERED, KEY_MOBILE);
+
+        fun minutes(context: Context): Int = settings(context).getInt(key, DEFAULT_MINUTES)
+
+        fun constraints(): Constraints = Constraints.Builder().setRequiredNetworkType(networkType).build()
     }
 
     /**

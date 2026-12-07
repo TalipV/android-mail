@@ -5,12 +5,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -21,6 +20,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import ch.protonmail.android.design.compose.component.ProtonAlertDialog
+import ch.protonmail.android.design.compose.component.ProtonAlertDialogButton
 import ch.protonmail.android.design.compose.component.ProtonAppSettingsItemInvert
 import ch.protonmail.android.design.compose.theme.ProtonDimens
 import ch.protonmail.android.design.compose.theme.ProtonTheme
@@ -95,15 +96,17 @@ private fun IntervalDialog(
     onSelect: (Int) -> Unit,
     onDismiss: () -> Unit
 ) {
-    AlertDialog(
+    // Proton's dialog: the plain Material one has no background in Proton's theme
+    ProtonAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(text = title) },
+        title = title,
         text = {
             Column {
                 Text(
                     modifier = Modifier.padding(bottom = ProtonDimens.Spacing.Medium),
                     text = stringResource(id = R.string.tavu_settings_mail_check_hint),
-                    style = ProtonTheme.typography.bodyMedium
+                    style = ProtonTheme.typography.bodyMedium,
+                    color = ProtonTheme.colors.textWeak
                 )
                 TavuMailCheck.intervalChoices.forEach { minutes ->
                     Row(
@@ -112,16 +115,20 @@ private fun IntervalDialog(
                             .clickable { onSelect(minutes) },
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        RadioButton(selected = minutes == selected, onClick = { onSelect(minutes) })
-                        Text(text = intervalText(minutes))
+                        RadioButton(
+                            selected = minutes == selected,
+                            onClick = { onSelect(minutes) },
+                            colors = RadioButtonDefaults.colors(
+                                selectedColor = ProtonTheme.colors.interactionBrandDefaultNorm
+                            )
+                        )
+                        Text(text = intervalText(minutes), color = ProtonTheme.colors.textNorm)
                     }
                 }
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(text = stringResource(id = android.R.string.cancel))
-            }
+            ProtonAlertDialogButton(R.string.presentation_alert_cancel) { onDismiss() }
         }
     )
 }

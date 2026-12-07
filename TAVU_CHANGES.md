@@ -159,10 +159,16 @@ lose their notification (see section 13 for how fast).
   `BackgroundExecutionInitializer.kt`), once more when the app goes to the background, and after every
   check. Changes from another device count once the app has received them.
 - Settings, "App": "Check for new mail on Wi-Fi" and "... on mobile data" ("Neue Mails prüfen im
-  WLAN" / "mit mobilen Daten"): 15, 30 minutes, 1, 2, 4 hours or never; default 15 minutes. Two
-  periodic works, `tavu_mail_check_wifi` (unmetered network) and `tavu_mail_check_mobile` (metered
-  network); the single work `tavu_mail_check` of earlier versions is cancelled. A Wi-Fi hotspot that
-  Android counts as metered uses the mobile interval.
+  WLAN" / "mit mobilen Daten"): 5 (since 7.12.10.11), 15, 30 minutes, 1, 2, 4 hours or never;
+  default 15 minutes. Two periodic works, `tavu_mail_check_wifi` (unmetered network) and
+  `tavu_mail_check_mobile` (metered network); the single work `tavu_mail_check` of earlier versions
+  is cancelled. A Wi-Fi hotspot that Android counts as metered uses the mobile interval.
+- 5 minutes is below Android's shortest periodic work (15 minutes). Then every check plans the next
+  single check itself (`..._chain`, `TavuMailCheck.planNext`); the periodic work stays at 15 minutes
+  as a fallback in case that chain breaks off. While the phone saves energy (Doze), Android runs the
+  checks later. A mutex in `TavuMailCheckWorker` keeps two checks from running at the same time.
+- The interval dialog is Proton's `ProtonAlertDialog`; the plain Material dialog had no background in
+  Proton's theme (fixed in 7.12.10.11).
 - `mail-notifications/.../tavu/`: `TavuNotifiedMails.kt`, `TavuNotificationIds.kt` (new),
   `TavuMailCheck.kt`, `TavuMailCheckWorker.kt`; `mail-notifications/build.gradle.kts`
   (lifecycle-process); `mail-settings/presentation/.../appsettings/tavu/TavuMailCheckSettingItem.kt`
