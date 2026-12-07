@@ -711,7 +711,9 @@ object MessageDetailHeader {
         val onParticipantClicked: (ParticipantUiModel, AvatarUiModel?, MessageIdUiModel) -> Unit,
         val onCollapseMessage: (MessageIdUiModel) -> Unit,
         val onBlockedTrackersClick: (BlockedElementsUiModel?) -> Unit,
-        val onEncryptionInfoClick: (EncryptionInfoUiModel.WithLock) -> Unit
+        val onEncryptionInfoClick: (EncryptionInfoUiModel.WithLock) -> Unit,
+        // TAVU: "Forward" next to "Reply" in the header
+        val tavuOnForward: (MessageId) -> Unit = {}
     ) {
 
         companion object {

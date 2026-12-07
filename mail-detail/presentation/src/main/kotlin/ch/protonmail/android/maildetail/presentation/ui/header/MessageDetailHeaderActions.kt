@@ -18,13 +18,22 @@
 
 package ch.protonmail.android.maildetail.presentation.ui.header
 
+import androidx.annotation.StringRes
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import ch.protonmail.android.design.compose.theme.ProtonDimens
+import ch.protonmail.android.design.compose.theme.ProtonTheme
+import ch.protonmail.android.mailcommon.presentation.compose.MailDimens
 import ch.protonmail.android.maildetail.presentation.R
 import ch.protonmail.android.maildetail.presentation.model.MessageDetailHeaderUiModel
 import ch.protonmail.android.mailmessage.domain.model.MessageId
@@ -44,12 +53,26 @@ fun MessageDetailHeaderActions(
         horizontalArrangement = Arrangement.spacedBy(ProtonDimens.Spacing.Small)
     ) {
 
+        // TAVU: "Reply" / "Reply all" as a word instead of the arrow, and "Forward" next to it
         if (uiModel.shouldShowQuickReply) {
             if (uiModel.recipientsCount > 1) {
-                ReplyAllActionButton(action = { actions.onReplyAll(MessageId(uiModel.messageIdUiModel.id)) })
+                TavuTextActionButton(
+                    modifier = Modifier.testTag(MessageDetailHeaderTestTags.ReplyAllButton),
+                    textResource = R.string.action_reply_all,
+                    onClick = { actions.onReplyAll(MessageId(uiModel.messageIdUiModel.id)) }
+                )
             } else {
-                ReplyActionButton(action = { actions.onReply(MessageId(uiModel.messageIdUiModel.id)) })
+                TavuTextActionButton(
+                    modifier = Modifier.testTag(MessageDetailHeaderTestTags.ReplyButton),
+                    textResource = R.string.action_reply,
+                    onClick = { actions.onReply(MessageId(uiModel.messageIdUiModel.id)) }
+                )
             }
+            MessageDetailHeaderButton(
+                iconResource = R.drawable.ic_proton_forward,
+                contentDescriptionResource = R.string.action_forward,
+                onClick = { actions.tavuOnForward(MessageId(uiModel.messageIdUiModel.id)) }
+            )
         }
 
         if (uiModel.hasMoreActions) {
@@ -66,24 +89,27 @@ fun MessageDetailHeaderActions(
     }
 }
 
+/** TAVU: a header button with a word instead of an icon, in the look of the icon buttons. */
 @Composable
-private fun ReplyActionButton(action: () -> Unit) {
-    MessageDetailHeaderButton(
-        modifier = Modifier.testTag(MessageDetailHeaderTestTags.ReplyButton),
-        iconResource = R.drawable.ic_proton_reply,
-        contentDescriptionResource = R.string.quick_reply_button_content_description,
-        onClick = action
-    )
-}
-
-@Composable
-private fun ReplyAllActionButton(action: () -> Unit) {
-    MessageDetailHeaderButton(
-        modifier = Modifier.testTag(MessageDetailHeaderTestTags.ReplyAllButton),
-        iconResource = R.drawable.ic_proton_reply_all,
-        contentDescriptionResource = R.string.quick_reply_all_button_content_description,
-        onClick = action
-    )
+private fun TavuTextActionButton(
+    modifier: Modifier = Modifier,
+    @StringRes textResource: Int,
+    onClick: () -> Unit
+) {
+    OutlinedButton(
+        modifier = modifier.height(MailDimens.MessageDetailsHeader.ButtonSize),
+        shape = ProtonTheme.shapes.mediumLarge,
+        border = BorderStroke(MailDimens.DefaultBorder, ProtonTheme.colors.borderNorm),
+        contentPadding = PaddingValues(horizontal = ProtonDimens.Spacing.Medium),
+        onClick = onClick
+    ) {
+        Text(
+            text = stringResource(textResource),
+            style = ProtonTheme.typography.labelLarge,
+            color = ProtonTheme.colors.textNorm,
+            maxLines = 1
+        )
+    }
 }
 
 @Composable

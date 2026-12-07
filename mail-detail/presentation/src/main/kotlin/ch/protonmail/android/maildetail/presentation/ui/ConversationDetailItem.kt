@@ -353,7 +353,8 @@ private fun ColumnScope.ConversationDetailExpandedItem(
         onShowFeatureMissingSnackbar = actions.showFeatureMissingSnackbar,
         onCollapseMessage = actions.onCollapse,
         onBlockedTrackersClick = actions.onBlockedTrackersClick,
-        onEncryptionInfoClick = actions.onEncryptionInfoClick
+        onEncryptionInfoClick = actions.onEncryptionInfoClick,
+        tavuOnForward = actions.onForward // TAVU
     )
 
     MessageDetailHeader(

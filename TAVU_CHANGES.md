@@ -173,3 +173,12 @@ lose their notification (see section 13 for how fast).
   `TavuMailCheck.kt`, `TavuMailCheckWorker.kt`; `mail-notifications/build.gradle.kts`
   (lifecycle-process); `mail-settings/presentation/.../appsettings/tavu/TavuMailCheckSettingItem.kt`
   (new), `appsettings/AppSettingsScreen.kt`, strings `res/values*/strings_tavu_settings.xml`.
+
+## 14. "Reply" as a word and "Forward" in the mail header (since 7.12.10.12)
+
+- In an opened mail the header shows "Reply" (or "Reply all" with several recipients) as a word
+  instead of the arrow icon, and a "Forward" icon button next to it. The texts are upstream's
+  translated `action_reply`, `action_reply_all`, `action_forward`.
+- `mail-detail/presentation/.../ui/header/MessageDetailHeaderActions.kt` (`TavuTextActionButton`,
+  the icon reply buttons are gone), `.../header/MessageDetailHeader.kt` (`Actions.tavuOnForward`),
+  `.../ui/ConversationDetailItem.kt` (passes `actions.onForward`).
