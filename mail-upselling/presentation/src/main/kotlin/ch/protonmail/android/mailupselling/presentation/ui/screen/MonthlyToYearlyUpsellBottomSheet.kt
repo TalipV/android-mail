@@ -47,7 +47,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -190,7 +189,6 @@ private fun MonthlyToYearlyUpsellBottomSheetContent(
     actions: MonthlyToYearlyUpsellBottomSheet.Actions,
     onError: (String) -> Unit
 ) {
-    val context = LocalContext.current
     val monthlyPrice = offer.monthly.renew
     val yearlyPrice = offer.yearly.offer.current
     val perMonth = monthlyPrice
@@ -230,7 +228,7 @@ private fun MonthlyToYearlyUpsellBottomSheetContent(
         Spacer(modifier = Modifier.height(ProtonDimens.Spacing.Small))
         Text(
             modifier = Modifier.padding(horizontal = ProtonDimens.Spacing.Huge),
-            text = stringResource(R.string.upselling_monthly_to_yearly_subtitle, offer.yearly.header.title),
+            text = stringResource(R.string.upselling_monthly_to_yearly_subtitle, stringResource(offer.plan.nameRes)),
             style = ProtonTheme.typography.bodyLargeNorm,
             color = UpsellingLayoutValues.subtitleColor,
             textAlign = TextAlign.Center
@@ -252,8 +250,8 @@ private fun MonthlyToYearlyUpsellBottomSheetContent(
             )
             Column(verticalArrangement = Arrangement.spacedBy(ProtonDimens.Spacing.Standard)) {
                 PriceRow(
-                    name = stringResource(R.string.upselling_monthly_to_yearly_one_year),
-                    badge = stringResource(R.string.upselling_monthly_to_yearly_currently),
+                    name = stringResource(R.string.upselling_monthly_to_yearly_you_currently_pay),
+                    badge = null,
                     price = monthlyPerYear,
                     secondaryPrice = perMonth,
                     secondaryPeriod = stringResource(R.string.upselling_month),
@@ -278,7 +276,7 @@ private fun MonthlyToYearlyUpsellBottomSheetContent(
                 verticalArrangement = Arrangement.spacedBy(ProtonDimens.Spacing.MediumLight)
             ) {
                 MailPurchaseButton(
-                    product = offer.yearly.toProduct(context),
+                    product = offer.yearly.toProduct(),
                     modifier = Modifier.fillMaxWidth(),
                     ctaText = stringResource(
                         R.string.upselling_monthly_to_yearly_cta,
@@ -294,7 +292,7 @@ private fun MonthlyToYearlyUpsellBottomSheetContent(
                     onCanceled = actions.onUpgradeCancelled
                 )
                 UpsellingSecondaryButton(
-                    text = stringResource(R.string.upselling_monthly_to_yearly_stay_on_monthly),
+                    text = stringResource(R.string.upselling_do_not_show_again),
                     textColor = UpsellingLayoutValues.PaymentButtons.planNameColor,
                     modifier = Modifier.fillMaxWidth(),
                     onClick = actions.onDoNotShowAgain
@@ -410,6 +408,12 @@ private val UpsellVariantPlan.illustrationRes: Int
     get() = when (this) {
         UpsellVariantPlan.MAIL_PLUS -> R.drawable.illustration_monthly_to_yearly_plus
         UpsellVariantPlan.UNLIMITED -> R.drawable.illustration_monthly_to_yearly_unlimited
+    }
+
+private val UpsellVariantPlan.nameRes: Int
+    get() = when (this) {
+        UpsellVariantPlan.MAIL_PLUS -> R.string.upselling_mail_plus_plan
+        UpsellVariantPlan.UNLIMITED -> R.string.upselling_unlimited_plan
     }
 
 internal class MonthlyToYearlyOfferPreviewProvider : PreviewParameterProvider<MonthlyToYearlyOffer> {

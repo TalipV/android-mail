@@ -33,9 +33,7 @@
   <string name="upselling_mailbox_plus_promo_renewal">%s przez pierwszy miesiąc, a potem %s miesięcznie</string>
   <!-- Upselling: Unlimited -->
   <string name="upselling_unlimited_title">Przejdź na Proton Unlimited</string>
-  <string name="upselling_do_not_show_again">Nie pokazuj oferty ponownie</string>
-  <string name="upselling_stay_on_mail_plus">Pozostań w planie Mail Plus</string>
-  <string name="upselling_black_friday_do_not_show_again">Nie pokazuj ponownie</string>
+  <string name="upselling_do_not_show_again">Do not show again</string>
   <string name="upselling_pu_choose_plan">Wybierz plan</string>
   <string name="upselling_pu_whats_included">Co zawiera</string>
   <string name="upselling_pu_cta">Wybierz plan Proton Unlimited</string>
@@ -45,11 +43,9 @@
   <string name="upselling_monthly_to_yearly_sidebar_title">Zaoszczędź %s</string>
   <string name="upselling_monthly_to_yearly_title">Zaoszczędź w planie rocznym</string>
   <string name="upselling_monthly_to_yearly_subtitle">Zagwarantuj sobie zniżkę na %s</string>
-  <string name="upselling_monthly_to_yearly_one_year">1 rok</string>
-  <string name="upselling_monthly_to_yearly_currently">Obecny</string>
+  <string name="upselling_monthly_to_yearly_you_currently_pay">You currently pay</string>
   <string name="upselling_monthly_to_yearly_yearly_plan">Plan roczny</string>
   <string name="upselling_monthly_to_yearly_cta">Zmień i zaoszczędź %s</string>
-  <string name="upselling_monthly_to_yearly_stay_on_monthly">Zachowaj plan miesięczny</string>
   <!-- Upselling: Plus to Unlimited themed titles -->
   <string name="upselling_pu_generic_title">Rozszerz swoją prywatność online dzięki planowi Proton Unlimited</string>
   <string name="upselling_pu_threat_protection_title">Chroń swoje konto przed zagrożeniami dzięki funkcji Proton Sentinel</string>
@@ -126,7 +122,7 @@
   <string name="upselling_comparison_table_password_manager">Szyfrowany menedżer haseł</string>
   <string name="upselling_comparison_table_threat_protection">Zaawansowana ochrona przed zagrożeniami</string>
   <string name="upselling_comparison_table_unlimited_folders_filters_labels">Nieograniczone foldery, filtry, etykiety</string>
-  <string name="upselling_comparison_table_gmail_connections">Gmail connections</string>
+  <string name="upselling_comparison_table_gmail_connections">Połączone konta Gmail</string>
   <!-- Rectangular plan buttons -->
   <string name="upselling_select_plan">Wybierz subskrypcję</string>
   <string name="upselling_select_plan_year">12 miesięcy</string>
