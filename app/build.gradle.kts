@@ -41,10 +41,10 @@ val sentryDSN: String = System.getenv("SENTRY_DSN_MAIL") ?: ""
 
 // TAVU: own counter on top of the upstream version (7.12.10 -> 7.12.10.1, 7.12.10.2, ...). Raise it
 // with every change to the app; reset it to 1 when a new upstream release is merged.
-val tavuVersion = 12
+val tavuVersion = 1
 
 // TAVU: build number of the upstream release we are based on, from its tag "7.12.10(19348)".
-val tavuUpstreamBuild = 19348
+val tavuUpstreamBuild = 19532
 
 val gitHashProvider: Provider<String> = providers.exec {
     commandLine("git", "rev-parse", "--short=7", "HEAD")

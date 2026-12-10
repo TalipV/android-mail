@@ -9,11 +9,11 @@ code, our changes are marked with `TAVU:` comments, so `git grep -n "TAVU"` find
 | | |
 |---|---|
 | Upstream repository | https://github.com/ProtonMail/android-mail |
-| Base tag | `7.12.10(19348)` (the release tags are not on upstream's `main`) |
-| Base commit | `255c2c22f5` (2026-11-24) |
-| Upstream version | 7.12.10 |
+| Base tag | `7.12.14(19532)` (the release tags are not on upstream's `main`) |
+| Base commit | `4ef7075456` (2026-12-08) |
+| Upstream version | 7.12.14 |
 
-Full diff against upstream: `git diff 255c2c22f5 tavu`. Our branch is `tavu`; `main` stays a copy
+Full diff against upstream: `git diff 4ef7075456 tavu`. Our branch is `tavu`; `main` stays a copy
 of upstream's `main`.
 
 ## 1. Own app identity (installs next to the original app)
@@ -28,8 +28,8 @@ of upstream's `main`.
 
 ## 2. Versioning
 
-- `app/build.gradle.kts`: `tavuVersion` (own counter) and `tavuUpstreamBuild` (19348).
-  `versionName` = upstream version + counter (`7.12.10.1`); `versionCode` in CI =
+- `app/build.gradle.kts`: `tavuVersion` (own counter) and `tavuUpstreamBuild` (19532).
+  `versionName` = upstream version + counter (`7.12.14.1`); `versionCode` in CI =
   `tavuUpstreamBuild * 1000 + run number`; new BuildConfig field `UPSTREAM_VERSION_NAME`.
 - `app/src/main/kotlin/ch/protonmail/android/di/ApplicationModule.kt`: `AppBuildInfo` (API app
   version, user agent) gets the upstream version. Upstream's `+apk` suffix for installs from
