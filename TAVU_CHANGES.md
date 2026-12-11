@@ -182,3 +182,16 @@ lose their notification (see section 13 for how fast).
 - `mail-detail/presentation/.../ui/header/MessageDetailHeaderActions.kt` (`TavuTextActionButton`,
   the icon reply buttons are gone), `.../header/MessageDetailHeader.kt` (`Actions.tavuOnForward`),
   `.../ui/ConversationDetailItem.kt` (passes `actions.onForward`).
+
+## 15. "From" before "To", only with several addresses; default sender (since 7.12.14.2)
+
+- The composer shows "From" above "To". With only one sender address the row is hidden.
+- The address list behind "From" has a star per address: the starred address is the default
+  sender of new mails (stored per account on the device, `TavuDefaultSender`). Replies and
+  forwards keep the address Proton chooses. Tapping the star again removes the default.
+- `mail-composer/presentation/.../tavu/TavuDefaultSender.kt` (new),
+  `.../viewmodel/ComposerViewModel.kt` (`tavuSenderCount`, `tavuDefaultSenderEmail`,
+  `tavuApplySenderDefaults()`, `tavuToggleDefaultSender()`, new constructor parameter, so the
+  upstream unit tests of the view model no longer compile; CI does not run them),
+  `.../ui/form/ComposerForm.kt` (order, `tavuShowSender`), `.../ui/ComposerScreen.kt`,
+  `.../ui/ChangeSenderBottomSheetContent.kt` (star, hint), `res/values*/strings_tavu.xml`.

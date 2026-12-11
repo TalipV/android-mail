@@ -92,7 +92,8 @@ internal fun ComposerForm(
     modifier: Modifier = Modifier,
     refreshBody: Effect<DraftDisplayBodyUiModel>,
     viewportCoordinateAlignmentEnabled: Boolean,
-    formatMenuEnabled: Boolean
+    formatMenuEnabled: Boolean,
+    tavuShowSender: Boolean = true
 ) {
 
     val recipientsViewModel = hiltViewModel<RecipientsViewModel, RecipientsViewModel.Factory>(
@@ -146,6 +147,16 @@ internal fun ComposerForm(
                         actions.onHeaderPositioned(headerBounds, headerHeight)
                     }
             ) {
+                // TAVU: "From" comes before "To", and only when there is more than one address to choose
+                if (tavuShowSender && showSubjectAndBody) {
+                    SenderEmailWithSelector(
+                        modifier = maxWidthModifier.testTag(ComposerTestTags.FromSender),
+                        selectedEmail = senderEmail,
+                        onChangeSender = actions.onChangeSender
+                    )
+                    MailDivider()
+                }
+
                 RecipientFields(
                     fieldFocusRequesters = fieldFocusRequesters,
                     onToggleSuggestions = { isShown -> showSubjectAndBody = isShown },
@@ -154,13 +165,6 @@ internal fun ComposerForm(
                 )
 
                 if (showSubjectAndBody) {
-                    MailDivider()
-
-                    SenderEmailWithSelector(
-                        modifier = maxWidthModifier.testTag(ComposerTestTags.FromSender),
-                        selectedEmail = senderEmail,
-                        onChangeSender = actions.onChangeSender
-                    )
                     MailDivider()
 
                     SubjectTextField(

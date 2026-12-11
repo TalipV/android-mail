@@ -114,6 +114,8 @@ fun ComposerScreen(actions: ComposerScreen.Actions) {
     }
     val composerStates by viewModel.composerStates.collectAsStateWithLifecycle()
     val mainState = composerStates.main
+    val tavuSenderCount by viewModel.tavuSenderCount.collectAsStateWithLifecycle() // TAVU
+    val tavuDefaultSender by viewModel.tavuDefaultSenderEmail.collectAsStateWithLifecycle() // TAVU
     val attachmentsState = composerStates.attachments
     val accessoriesState = composerStates.accessories
     val effectsState = composerStates.effects
@@ -213,7 +215,9 @@ fun ComposerScreen(actions: ComposerScreen.Actions) {
                 BottomSheetType.ChangeSender -> ChangeSenderBottomSheetContent(
                     mainState.senderAddresses,
                     mainState.sender,
-                    { sender -> viewModel.submit(ComposerAction.SetSenderAddress(sender)) }
+                    { sender -> viewModel.submit(ComposerAction.SetSenderAddress(sender)) },
+                    tavuDefaultEmail = tavuDefaultSender,
+                    tavuOnToggleDefault = { email -> viewModel.tavuToggleDefaultSender(email) }
                 )
 
                 is BottomSheetType.InlineImageActions -> InlineImageActionsBottomSheetContent(
@@ -421,6 +425,7 @@ fun ComposerScreen(actions: ComposerScreen.Actions) {
                             onInlineImagePasted = { viewModel.submit(ComposerAction.AddPastedInlineImage(it)) }
                         ),
                         senderEmail = mainState.sender.email,
+                        tavuShowSender = tavuSenderCount > 1,
                         draftType = mainState.draftType,
                         recipientsStateManager = recipientsStateManager,
                         subjectTextField = viewModel.subjectTextField,

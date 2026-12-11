@@ -48,13 +48,16 @@ import ch.protonmail.android.design.compose.theme.titleLargeNorm
 import ch.protonmail.android.mailcomposer.presentation.R
 import ch.protonmail.android.mailcomposer.presentation.model.SenderUiModel
 import ch.protonmail.android.uicomponents.BottomNavigationBarSpacer
+import androidx.compose.material3.IconButton
 
 @Composable
 fun ChangeSenderBottomSheetContent(
     addresses: List<SenderUiModel>,
     current: SenderUiModel,
     onSenderSelected: (SenderUiModel) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    tavuDefaultEmail: String? = null,
+    tavuOnToggleDefault: ((String) -> Unit)? = null
 ) {
     Column(
         modifier = modifier
@@ -71,6 +74,18 @@ fun ChangeSenderBottomSheetContent(
             style = ProtonTheme.typography.titleLargeNorm,
             fontWeight = FontWeight.SemiBold
         )
+
+        // TAVU: what the star does
+        if (tavuOnToggleDefault != null) {
+            Spacer(modifier = Modifier.size(ProtonDimens.Spacing.Small))
+            Text(
+                modifier = Modifier.fillMaxWidth(),
+                text = stringResource(R.string.tavu_default_sender_hint),
+                textAlign = TextAlign.Center,
+                style = ProtonTheme.typography.bodySmall,
+                color = ProtonTheme.colors.textWeak
+            )
+        }
 
         Spacer(modifier = Modifier.size(ProtonDimens.Spacing.Large))
 
@@ -114,6 +129,22 @@ fun ChangeSenderBottomSheetContent(
                                 contentDescription = null,
                                 tint = ProtonTheme.colors.iconAccent
                             )
+                        }
+
+                        // TAVU: star = default sender of new mails (tap to set or remove)
+                        if (tavuOnToggleDefault != null) {
+                            val isDefault = item.email == tavuDefaultEmail
+                            IconButton(onClick = { tavuOnToggleDefault(item.email) }) {
+                                Icon(
+                                    painter = painterResource(
+                                        id = if (isDefault) R.drawable.ic_proton_star_filled else R.drawable.ic_proton_star
+                                    ),
+                                    contentDescription = stringResource(
+                                        if (isDefault) R.string.tavu_default_sender_remove else R.string.tavu_default_sender_set
+                                    ),
+                                    tint = if (isDefault) ProtonTheme.colors.iconAccent else ProtonTheme.colors.iconHint
+                                )
+                            }
                         }
                     }
 

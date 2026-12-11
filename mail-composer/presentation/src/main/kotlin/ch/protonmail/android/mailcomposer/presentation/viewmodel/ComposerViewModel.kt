@@ -158,6 +158,7 @@ import me.proton.core.util.kotlin.takeIfNotEmpty
 import timber.log.Timber
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import ch.protonmail.android.mailcomposer.presentation.tavu.TavuDefaultSender
 
 @Suppress("LargeClass", "LongParameterList", "TooManyFunctions", "UnusedPrivateMember")
 @HiltViewModel(assistedFactory = ComposerViewModel.Factory::class)
@@ -201,8 +202,16 @@ class ComposerViewModel @AssistedInject constructor(
     private val sanitizePastedContent: SanitizePastedContent,
     private val appEventBroadcaster: AppEventBroadcaster,
     @IsComposerFormatMenuEnabled private val isFormatMenuEnabled: FeatureFlag<Boolean>,
-    observePrimaryUserId: ObservePrimaryUserId
+    observePrimaryUserId: ObservePrimaryUserId,
+    private val tavuDefaultSender: TavuDefaultSender
 ) : ViewModel() {
+
+    // TAVU: number of sender addresses ("From" only shows with more than one) and the default sender
+    private val tavuSenderCountState = MutableStateFlow(0)
+    internal val tavuSenderCount: StateFlow<Int> = tavuSenderCountState.asStateFlow()
+    private val tavuDefaultSenderState = MutableStateFlow<String?>(null)
+    internal val tavuDefaultSenderEmail: StateFlow<String?> = tavuDefaultSenderState.asStateFlow()
+    private var tavuNewDraft = false
 
     internal val subjectTextField = TextFieldState()
 
@@ -261,6 +270,7 @@ class ComposerViewModel @AssistedInject constructor(
             emitNewStateFor(MainEvent.InitialLoadingToggled)
             if (!setupInitialState(savedStateHandle)) return@launch
             emitNewStateFor(MainEvent.LoadingDismissed)
+            tavuApplySenderDefaults()
 
             observeAttachments()
             observeMessagePassword()
@@ -428,6 +438,7 @@ class ComposerViewModel @AssistedInject constructor(
     private suspend fun prefillForNewDraft(): Either<OpenDraftError, DraftFields> {
         // Emitting also for "empty draft" as now signature is returned with the init body, effectively
         // making this the same as other prefill cases (eg. "reply" or "fw")
+        tavuNewDraft = true // TAVU: new mail, gets the default sender
         return createEmptyDraft(primaryUserId())
             .onRight { draftFields ->
                 // ensure the body fields properties the UI uses to set initial values are up-to-date with the signature
@@ -685,6 +696,33 @@ class ComposerViewModel @AssistedInject constructor(
 
                 emitNewStateFor(CompositeEvent.UserChangedSender(newSender, draftDisplayBody))
             }
+    }
+
+    /**
+     * TAVU: counts the sender addresses and gives a new mail the default sender (if one is set and
+     * Proton chose another one).
+     */
+    private suspend fun tavuApplySenderDefaults() {
+        val userId = primaryUserId().id
+        tavuDefaultSenderState.value = tavuDefaultSender.get(userId)
+        getSenderAddresses().onRight { senderAddresses ->
+            tavuSenderCountState.value = senderAddresses.addresses.size
+            val default = tavuDefaultSenderState.value
+            if (tavuNewDraft && default != null && default != senderAddresses.selected.value &&
+                senderAddresses.addresses.any { it.value == default }
+            ) {
+                onChangeSender(SenderUiModel(default))
+            }
+        }
+    }
+
+    /** TAVU: star in the sender list: makes [email] the default sender, or removes it again. */
+    internal fun tavuToggleDefaultSender(email: String) {
+        viewModelScope.launch {
+            val newDefault = if (tavuDefaultSenderState.value == email) null else email
+            tavuDefaultSender.set(primaryUserId().id, newDefault)
+            tavuDefaultSenderState.value = newDefault
+        }
     }
 
     private suspend fun onChangeSenderRequested() {

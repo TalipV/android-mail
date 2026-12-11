@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TAVU: own strings -->
+<resources>
+    <string name="tavu_default_sender_set">Use as default sender</string>
+    <string name="tavu_default_sender_remove">Remove as default sender</string>
+    <string name="tavu_default_sender_hint">Star: default sender of new mails</string>
+</resources>
