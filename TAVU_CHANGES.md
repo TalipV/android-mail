@@ -195,3 +195,18 @@ lose their notification (see section 13 for how fast).
   upstream unit tests of the view model no longer compile; CI does not run them),
   `.../ui/form/ComposerForm.kt` (order, `tavuShowSender`), `.../ui/ComposerScreen.kt`,
   `.../ui/ChangeSenderBottomSheetContent.kt` (star, hint), `res/values*/strings_tavu.xml`.
+
+## 16. Mark as read on archive and trash; trash button of the notifications (since 7.12.14.3)
+
+- Settings, "App": "Mark as read on archive and trash" (default off). Every way to the archive or the
+  trash marks the mails as read first: swipe, toolbar, opened mail, "Move to", "Label as" with
+  archiving, notification buttons. "Undo" moves the mails back, but they stay read. Deleting for good
+  is unchanged.
+- Settings, "App": "Trash button in notifications" (default on). Applies to new notifications.
+- `mail-common/domain/.../TavuMailSettings.kt` (new, shared preferences `tavu_mail_settings`),
+  `mail-label/data/.../local/TavuMarkReadOnMove.kt` (new), used in `RustMessageDataSourceImpl.kt` and
+  `RustConversationDataSourceImpl.kt` (move, label with archiving; new constructor parameter, unit
+  tests adapted), `mail-notifications/.../tavu/TavuNotificationAction.kt`,
+  `.../domain/usecase/ProcessNewMessagePushNotification.kt`,
+  `mail-settings/presentation/.../appsettings/tavu/TavuMailActionsSettingItem.kt` (new),
+  `appsettings/AppSettingsScreen.kt`, strings `res/values*/strings_tavu_settings.xml`.

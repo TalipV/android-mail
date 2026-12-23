@@ -58,6 +58,7 @@ import ch.protonmail.android.design.compose.theme.ProtonTheme
 import ch.protonmail.android.mailcommon.presentation.model.TextUiModel
 import ch.protonmail.android.mailcommon.presentation.model.string
 import ch.protonmail.android.mailsettings.presentation.R
+import ch.protonmail.android.mailsettings.presentation.appsettings.tavu.TavuMailActionsSettingItem
 import ch.protonmail.android.mailsettings.presentation.appsettings.tavu.TavuMailCheckSettingItem
 import ch.protonmail.android.mailsettings.presentation.appsettings.tavu.TavuScreenshotsSettingItem
 import ch.protonmail.android.mailsettings.presentation.settings.MainSettingsHeader
@@ -159,6 +160,10 @@ private fun AppSettingsScreenContent(
 
                 // TAVU: how often to look for new mails (no push)
                 TavuMailCheckSettingItem()
+                Spacer(modifier = Modifier.height(ProtonDimens.Spacing.ExtraLarge))
+
+                // TAVU: mark as read on archive and trash; trash button of the notifications
+                TavuMailActionsSettingItem()
                 Spacer(modifier = Modifier.height(ProtonDimens.Spacing.ExtraLarge))
 
                 AppIconSettingsItem(appIconName = state.settings.appIconName, onClick = actions.onAppIconSettingsClick)

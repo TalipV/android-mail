@@ -32,6 +32,7 @@ import ch.protonmail.android.mailconversation.data.usecase.GetRustConversationLi
 import ch.protonmail.android.mailconversation.data.usecase.GetRustConversationMoveToDestinations
 import ch.protonmail.android.mailconversation.domain.entity.ConversationDetailEntryPoint
 import ch.protonmail.android.maillabel.data.local.RustMailboxFactory
+import ch.protonmail.android.maillabel.data.local.TavuMarkReadOnMove
 import ch.protonmail.android.maillabel.data.mapper.toLabelId
 import ch.protonmail.android.maillabel.data.wrapper.MailboxWrapper
 import ch.protonmail.android.mailmessage.data.model.LocalConversationMessages
@@ -47,6 +48,8 @@ import ch.protonmail.android.testdata.user.UserIdTestData
 import io.mockk.Called
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.coVerifyOrder
+import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.flow.flowOf
@@ -88,6 +91,10 @@ internal class RustConversationDataSourceImplTest {
     private val rustMarkConversationsAsRead = mockk<RustMarkConversationsAsRead>()
     private val rustMarkConversationsAsUnread = mockk<RustMarkConversationsAsUnread>()
     private val executeWithUserSession = mockk<ExecuteWithUserSession>()
+    private val tavuMarkReadOnMove = mockk<TavuMarkReadOnMove> {
+        every { isEnabled() } returns false
+        coEvery { appliesTo(any(), any()) } returns false
+    }
 
     private val dataSource = RustConversationDataSourceImpl(
         rustMailboxFactory,
@@ -104,6 +111,7 @@ internal class RustConversationDataSourceImplTest {
         rustMarkConversationsAsRead,
         rustMarkConversationsAsUnread,
         executeWithUserSession,
+        tavuMarkReadOnMove,
         mainDispatcherRule.testDispatcher
     )
 
@@ -299,6 +307,28 @@ internal class RustConversationDataSourceImplTest {
 
         // Then
         coVerify { rustMoveConversations(mailbox, labelId, conversationIds) }
+    }
+
+    @Test
+    fun `marks conversations as read before moving them when the TAVU setting applies`() = runTest {
+        // Given
+        val userId = UserIdTestData.userId
+        val labelId = LocalLabelId(1uL)
+        val mailbox = mockk<MailboxWrapper>()
+        val conversationIds = listOf(LocalConversationIdSample.AugConversation)
+        coEvery { tavuMarkReadOnMove.appliesTo(userId, labelId) } returns true
+        coEvery { rustMailboxFactory.create(userId) } returns mailbox.right()
+        coEvery { rustMarkConversationsAsRead(mailbox, conversationIds) } returns mockk()
+        coEvery { rustMoveConversations(mailbox, labelId, conversationIds) } returns mockk<Undo>().right()
+
+        // When
+        dataSource.moveConversations(userId, conversationIds, labelId)
+
+        // Then
+        coVerifyOrder {
+            rustMarkConversationsAsRead(mailbox, conversationIds)
+            rustMoveConversations(mailbox, labelId, conversationIds)
+        }
     }
 
     @Test

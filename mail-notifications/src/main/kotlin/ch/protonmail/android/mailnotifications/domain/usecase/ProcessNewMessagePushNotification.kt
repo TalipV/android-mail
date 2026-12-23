@@ -31,6 +31,7 @@ import ch.protonmail.android.mailnotifications.domain.proxy.NotificationManagerC
 import ch.protonmail.android.mailnotifications.domain.usecase.actions.CreateNotificationAction
 import ch.protonmail.android.mailnotifications.domain.usecase.intents.CreateNewMessageNavigationIntent
 import ch.protonmail.android.mailsettings.domain.usecase.notifications.GetExtendedNotificationsSetting
+import ch.protonmail.android.mailcommon.domain.TavuMailSettings
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 
@@ -80,7 +81,9 @@ internal class ProcessNewMessagePushNotification @Inject constructor(
             val markAsReadAction = archiveAction.copy(action = LocalNotificationAction.MarkAsRead)
 
             addAction(createNotificationAction(archiveAction))
-            addAction(createNotificationAction(trashAction))
+            if (TavuMailSettings.hasTrashInNotification(context)) { // TAVU
+                addAction(createNotificationAction(trashAction))
+            }
             addAction(createNotificationAction(markAsReadAction))
 
             val dismissalAction = PushNotificationDismissPendingIntentData.SingleNotification(

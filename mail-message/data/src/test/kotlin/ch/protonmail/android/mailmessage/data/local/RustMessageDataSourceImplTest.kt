@@ -27,6 +27,7 @@ import ch.protonmail.android.mailcommon.domain.model.DataError
 import ch.protonmail.android.mailcommon.domain.model.SenderImageTheme
 import ch.protonmail.android.mailcommon.domain.model.UndoSendError
 import ch.protonmail.android.maillabel.data.local.RustMailboxFactory
+import ch.protonmail.android.maillabel.data.local.TavuMarkReadOnMove
 import ch.protonmail.android.maillabel.data.mapper.toLocalLabelId
 import ch.protonmail.android.maillabel.data.wrapper.MailboxWrapper
 import ch.protonmail.android.maillabel.domain.sample.LabelIdSample
@@ -64,6 +65,8 @@ import ch.protonmail.android.testdata.user.UserIdTestData
 import io.mockk.Called
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.coVerifyOrder
+import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import junit.framework.TestCase.assertNull
@@ -116,6 +119,10 @@ internal class RustMessageDataSourceImplTest {
     private val rustDeleteAllMessagesInLabel = mockk<RustDeleteAllMessagesInLabel>()
     private val rustCancelScheduleSend = mockk<RustCancelScheduleSendMessage>()
     private val executeWithUserSession = mockk<ExecuteWithUserSession>()
+    private val tavuMarkReadOnMove = mockk<TavuMarkReadOnMove> {
+        every { isEnabled() } returns false
+        coEvery { appliesTo(any(), any()) } returns false
+    }
 
     private val testDispatcher = StandardTestDispatcher()
 
@@ -146,6 +153,7 @@ internal class RustMessageDataSourceImplTest {
         rustDeleteAllMessagesInLabel,
         rustCancelScheduleSend,
         executeWithUserSession,
+        tavuMarkReadOnMove,
         testDispatcher
     )
 
@@ -597,6 +605,31 @@ internal class RustMessageDataSourceImplTest {
 
         // Then
         assertEquals(expectedError.left(), result)
+    }
+
+    @Test
+    fun `marks messages as read before moving them when the TAVU setting applies`() = runTest(testDispatcher) {
+        // Given
+        val userId = UserIdTestData.userId
+        val mailbox = mockk<MailboxWrapper>()
+        val allMail = mockk<MailboxWrapper>()
+        val labelId = LocalLabelId(1uL)
+        val messageIds = listOf(LocalMessageId(1uL))
+        coEvery { tavuMarkReadOnMove.appliesTo(userId, labelId) } returns true
+        coEvery { rustMailboxFactory.create(userId) } returns mailbox.right()
+        coEvery { rustMailboxFactory.createAllMail(userId) } returns allMail.right()
+        coEvery { rustMarkMessagesRead(allMail, messageIds) } returns Unit.right()
+        coEvery { rustMoveMessages(mailbox, labelId, messageIds) } returns null.right()
+
+        // When
+        val result = dataSource.moveMessages(userId, messageIds, labelId)
+
+        // Then
+        assertTrue(result.isRight())
+        coVerifyOrder {
+            rustMarkMessagesRead(allMail, messageIds)
+            rustMoveMessages(mailbox, labelId, messageIds)
+        }
     }
 
     @Test

@@ -10,4 +10,8 @@
     <string name="tavu_settings_mail_check_hour">Every hour</string>
     <string name="tavu_settings_mail_check_hours">Every %1$d hours</string>
     <string name="tavu_settings_mail_check_never">Never</string>
+    <string name="tavu_settings_mark_read_on_move">Mark as read on archive and trash</string>
+    <string name="tavu_settings_mark_read_on_move_hint">Mails you archive or move to the trash are also marked as read, in the app and in notifications.</string>
+    <string name="tavu_settings_notification_trash">Trash button in notifications</string>
+    <string name="tavu_settings_notification_trash_hint">Shows \"Trash\" next to \"Archive\" and \"Mark read\".</string>
 </resources>

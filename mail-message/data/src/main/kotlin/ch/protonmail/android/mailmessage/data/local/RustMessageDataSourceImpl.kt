@@ -34,6 +34,7 @@ import ch.protonmail.android.mailcommon.domain.model.SenderImageTheme
 import ch.protonmail.android.mailcommon.domain.model.UndoSendError
 import ch.protonmail.android.mailcommon.domain.model.UndoableOperation
 import ch.protonmail.android.maillabel.data.local.RustMailboxFactory
+import ch.protonmail.android.maillabel.data.local.TavuMarkReadOnMove
 import ch.protonmail.android.mailmessage.data.mapper.toLocalMessageId
 import ch.protonmail.android.mailmessage.data.mapper.toMessageScrollerFetchNewStatus
 import ch.protonmail.android.mailmessage.data.mapper.toPreviousScheduleSendTime
@@ -108,6 +109,7 @@ class RustMessageDataSourceImpl @Inject constructor(
     private val rustDeleteAllMessagesInLabel: RustDeleteAllMessagesInLabel,
     private val cancelScheduleSendMessage: RustCancelScheduleSendMessage,
     private val executeWithUserSession: ExecuteWithUserSession,
+    private val tavuMarkReadOnMove: TavuMarkReadOnMove, // TAVU
     @IODispatcher private val ioDispatcher: CoroutineDispatcher
 ) : RustMessageDataSource {
 
@@ -250,6 +252,9 @@ class RustMessageDataSourceImpl @Inject constructor(
             Timber.e("rust-message: trying to move messages with null Mailbox! failing")
             return@withContext DataError.Local.IllegalStateError.left()
         }
+        // TAVU: a failure is only logged, the mails are moved anyway
+        if (tavuMarkReadOnMove.appliesTo(userId, toLabelId)) markRead(userId, messageIds)
+
         return@withContext rustMoveMessages(mailbox, toLabelId, messageIds)
             .onLeft { Timber.e("rust-message: Failed to move messages $it") }
             .map { undo ->
@@ -359,6 +364,8 @@ class RustMessageDataSourceImpl @Inject constructor(
             Timber.e("rust-message: trying to label messages with null Mailbox! failing")
             return@withContext DataError.Local.IllegalStateError.left()
         }
+
+        if (shouldArchive && tavuMarkReadOnMove.isEnabled()) markRead(userId, messageIds) // TAVU
 
         return@withContext rustLabelMessages(
             mailbox = mailbox,

@@ -39,6 +39,7 @@ import ch.protonmail.android.mailconversation.domain.entity.ConversationDetailEn
 import ch.protonmail.android.mailconversation.domain.entity.ConversationError
 import ch.protonmail.android.mailconversation.domain.model.ConversationScrollerFetchNewStatus
 import ch.protonmail.android.maillabel.data.local.RustMailboxFactory
+import ch.protonmail.android.maillabel.data.local.TavuMarkReadOnMove
 import ch.protonmail.android.maillabel.data.wrapper.MailboxWrapper
 import ch.protonmail.android.mailmessage.data.model.LocalConversationWithMessages
 import ch.protonmail.android.mailpagination.domain.model.IncludeFilter
@@ -77,6 +78,7 @@ class RustConversationDataSourceImpl @Inject constructor(
     private val rustMarkConversationsAsRead: RustMarkConversationsAsRead,
     private val rustMarkConversationsAsUnread: RustMarkConversationsAsUnread,
     private val executeWithUserSession: ExecuteWithUserSession,
+    private val tavuMarkReadOnMove: TavuMarkReadOnMove, // TAVU
     @IODispatcher private val ioDispatcher: CoroutineDispatcher
 ) : RustConversationDataSource {
 
@@ -228,6 +230,9 @@ class RustConversationDataSourceImpl @Inject constructor(
             return@withContext DataError.Local.IllegalStateError.left()
         }
 
+        // TAVU
+        if (shouldArchive && tavuMarkReadOnMove.isEnabled()) rustMarkConversationsAsRead(mailbox, conversationIds)
+
         return@withContext rustLabelConversations(
             mailbox = mailbox,
             conversationIds = conversationIds,
@@ -274,6 +279,9 @@ class RustConversationDataSourceImpl @Inject constructor(
             Timber.e("rust-conversation: trying to label conversations with null Mailbox! failing")
             return@withContext DataError.Local.IllegalStateError.left()
         }
+
+        // TAVU: before the move, because marking as read covers the mails in the mailbox's own folder
+        if (tavuMarkReadOnMove.appliesTo(userId, toLabelId)) rustMarkConversationsAsRead(mailbox, conversationIds)
 
         return@withContext rustMoveConversations(mailbox, toLabelId, conversationIds)
             .onLeft {

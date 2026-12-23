@@ -10,4 +10,8 @@
     <string name="tavu_settings_mail_check_hour">Jede Stunde</string>
     <string name="tavu_settings_mail_check_hours">Alle %1$d Stunden</string>
     <string name="tavu_settings_mail_check_never">Nie</string>
+    <string name="tavu_settings_mark_read_on_move">Beim Archivieren und Löschen als gelesen markieren</string>
+    <string name="tavu_settings_mark_read_on_move_hint">Archivierte und in den Papierkorb verschobene Mails werden auch als gelesen markiert, in der App und in Benachrichtigungen.</string>
+    <string name="tavu_settings_notification_trash">Papierkorb-Button in Benachrichtigungen</string>
+    <string name="tavu_settings_notification_trash_hint">Zeigt „Papierkorb“ neben „Archivieren“ und „Als gelesen markieren“.</string>
 </resources>

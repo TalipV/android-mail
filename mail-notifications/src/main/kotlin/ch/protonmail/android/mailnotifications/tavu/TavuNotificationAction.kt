@@ -1,10 +1,13 @@
 package ch.protonmail.android.mailnotifications.tavu
 
+import android.content.Context
 import ch.protonmail.android.mailcommon.data.mapper.LocalMessageId
+import ch.protonmail.android.mailcommon.domain.TavuMailSettings
 import ch.protonmail.android.mailnotifications.domain.model.LocalNotificationAction
 import ch.protonmail.android.mailsession.data.repository.MailSessionRepository
 import ch.protonmail.android.mailsession.data.repository.runInRustBackground
 import ch.protonmail.android.mailsession.domain.repository.UserSessionRepository
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.delay
 import me.proton.core.domain.entity.UserId
 import timber.log.Timber
@@ -19,6 +22,7 @@ import javax.inject.Inject
 
 /** TAVU: the buttons of our own notifications (Proton's way needs the server id of the mail). */
 internal class TavuNotificationAction @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val mailSessionRepository: MailSessionRepository,
     private val userSessionRepository: UserSessionRepository
 ) {
@@ -40,6 +44,7 @@ internal class TavuNotificationAction @Inject constructor(
                 val result: Any? = if (target == null) {
                     markMessagesRead(mailbox, ids)
                 } else {
+                    if (TavuMailSettings.marksReadOnMove(context)) markMessagesRead(mailbox, ids)
                     (resolveSystemLabelId(session, target) as? ResolveSystemLabelIdResult.Ok)?.v1
                         ?.let { moveMessages(mailbox, it, ids) }
                 }
