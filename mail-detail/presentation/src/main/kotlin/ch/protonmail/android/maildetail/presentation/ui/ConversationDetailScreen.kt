@@ -273,8 +273,13 @@ fun ConversationDetailScreen(
     DeleteDialog(
         state = state.conversationDeleteState.deleteDialogState,
         confirm = {
-            when (val messageId = state.conversationDeleteState.messageIdInConversation) {
-                null -> viewModel.submit(ConversationDetailViewAction.DeleteConfirmed)
+            val messageId = state.conversationDeleteState.messageIdInConversation
+            val deleteForever = state.conversationDeleteState.tavuDeleteForever
+            when {
+                // TAVU
+                deleteForever.isNotEmpty() ->
+                    viewModel.submit(ConversationDetailViewAction.TavuDeleteForeverConfirmed(deleteForever))
+                messageId == null -> viewModel.submit(ConversationDetailViewAction.DeleteConfirmed)
                 else -> viewModel.submit(ConversationDetailViewAction.DeleteMessageConfirmed(messageId))
             }
         },
@@ -583,6 +588,9 @@ fun ConversationDetailScreen(
                     },
                     onStarClick = { viewModel.submit(ConversationDetailViewAction.Star) },
                     onTrashClick = { viewModel.submit(ConversationDetailViewAction.MoveToTrash) },
+                    onTavuTrashLongClick = {
+                        viewModel.submit(ConversationDetailViewAction.TavuDeleteForeverRequested)
+                    },
                     onDeleteClick = { viewModel.submit(ConversationDetailViewAction.DeleteRequested) },
                     onArchiveClick = { viewModel.submit(ConversationDetailViewAction.MoveToArchive) },
                     onSpamClick = { viewModel.submit(ConversationDetailViewAction.MoveToSpam) },
@@ -877,6 +885,7 @@ private fun ConversationDetailScreen(
         onMove = actions.onMoveToClick,
         onLabel = actions.onLabelAsClick,
         onTrash = actions.onTrashClick,
+        onTavuTrashLongClick = actions.onTavuTrashLongClick,
         onDelete = actions.onDeleteClick,
         onArchive = actions.onArchiveClick,
         onSpam = actions.onSpamClick,
@@ -1327,6 +1336,7 @@ object ConversationDetailScreen {
         val showUndoableOperationSnackbar: (notifyUserMessage: ActionResult?) -> Unit,
         val onStarClick: () -> Unit,
         val onTrashClick: () -> Unit,
+        val onTavuTrashLongClick: () -> Unit = {}, // TAVU
         val onDeleteClick: () -> Unit,
         val onUnStarClick: () -> Unit,
         val onArchiveClick: () -> Unit,

@@ -25,7 +25,9 @@ import ch.protonmail.android.mailmessage.domain.model.MessageId
 @Immutable
 data class ConversationDeleteState(
     val deleteDialogState: DeleteDialogState,
-    val messageIdInConversation: MessageId? = null
+    val messageIdInConversation: MessageId? = null,
+    /** TAVU: the mails to delete for good without the trash; empty for upstream's dialogs. */
+    val tavuDeleteForever: List<MessageId> = emptyList()
 ) {
     companion object {
         val Hidden = ConversationDeleteState(DeleteDialogState.Hidden)

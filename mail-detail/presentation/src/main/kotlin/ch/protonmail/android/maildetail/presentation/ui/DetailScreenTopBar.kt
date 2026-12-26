@@ -19,6 +19,7 @@
 package ch.protonmail.android.maildetail.presentation.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -31,6 +32,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -42,19 +44,26 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.unit.dp
 import ch.protonmail.android.design.compose.theme.ProtonDimens
 import ch.protonmail.android.design.compose.theme.ProtonTheme
 import ch.protonmail.android.design.compose.theme.bodyMediumHint
+import ch.protonmail.android.mailcommon.domain.model.Action
 import ch.protonmail.android.mailcommon.presentation.AdaptivePreviews
 import ch.protonmail.android.mailcommon.presentation.NO_CONTENT_DESCRIPTION
 import ch.protonmail.android.mailcommon.presentation.compose.MailDimens
+import ch.protonmail.android.mailcommon.presentation.model.ActionUiModel
 import ch.protonmail.android.mailcommon.presentation.model.BottomBarState
 import ch.protonmail.android.mailcommon.presentation.model.string as asText
 import ch.protonmail.android.mailcommon.presentation.ui.BottomActionBar
@@ -186,6 +195,14 @@ private fun TavuToolbar(
     Row(modifier = modifier) {
         // same limit as FloatingToolbarActionIcons
         toolbar.actions.take(BottomActionBar.MAX_ACTIONS_COUNT + 1).forEach { uiModel ->
+            if (uiModel.action == Action.Trash) {
+                TavuTrashButton(
+                    uiModel = uiModel,
+                    onClick = { toolbarActions().onTrash() },
+                    onLongClick = { toolbarActions().onTavuTrashLongClick() }
+                )
+                return@forEach
+            }
             TavuActionTooltip(uiModel, TooltipAnchorPosition.Below) {
                 IconButton(
                     onClick = { callbackForAction(uiModel.action, toolbarActions(), toolbar.target)() }
@@ -198,6 +215,37 @@ private fun TavuToolbar(
                 }
             }
         }
+    }
+}
+
+/** TAVU: a long press asks to delete for good; IconButton has no long press. */
+@Composable
+private fun TavuTrashButton(
+    uiModel: ActionUiModel,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit
+) {
+    val haptic = LocalHapticFeedback.current
+    Box(
+        modifier = Modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .combinedClickable(
+                role = Role.Button,
+                onClick = onClick,
+                onLongClickLabel = stringResource(id = string.tavu_delete_forever),
+                onLongClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onLongClick()
+                }
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            painter = painterResource(id = uiModel.icon),
+            tint = ProtonTheme.colors.textNorm,
+            contentDescription = uiModel.contentDescription.asText()
+        )
     }
 }
 

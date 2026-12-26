@@ -120,6 +120,10 @@ sealed interface ConversationDetailEvent : ConversationDetailOperation {
     object ErrorDeletingMessage :
         ConversationDetailEvent, AffectingBottomSheet, AffectingErrorBar, AffectingDeleteDialog
 
+    /** TAVU: asks before [messageIds] are deleted for good without the trash. */
+    data class TavuConfirmDeleteForever(val messageIds: List<MessageId>) :
+        ConversationDetailEvent, AffectingDeleteDialog
+
     data class ExpandDecryptedMessage(
         val messageId: MessageIdUiModel,
         val conversationDetailMessageUiModel: ConversationDetailMessageUiModel.Expanded
@@ -211,6 +215,12 @@ sealed interface ConversationDetailViewAction : ConversationDetailOperation {
     object MoveToInbox : ConversationDetailViewAction, AffectingBottomSheet
     object DeleteRequested : ConversationDetailViewAction, AffectingDeleteDialog
     object DeleteDialogDismissed : ConversationDetailViewAction, AffectingDeleteDialog
+
+    /** TAVU: long press on the trash button */
+    object TavuDeleteForeverRequested : ConversationDetailViewAction
+    data class TavuDeleteForeverConfirmed(val messageIds: List<MessageId>) :
+        ConversationDetailViewAction, AffectingDeleteDialog
+
     object DeleteConfirmed : ConversationDetailViewAction, AffectingDeleteDialog, AffectingBottomSheet
     object RequestConversationMoveToBottomSheet : ConversationDetailViewAction, AffectingBottomSheet
 

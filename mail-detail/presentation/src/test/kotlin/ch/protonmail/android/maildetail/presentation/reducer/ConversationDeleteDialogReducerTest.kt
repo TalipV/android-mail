@@ -25,6 +25,7 @@ import ch.protonmail.android.maildetail.presentation.model.ConversationDeleteSta
 import ch.protonmail.android.maildetail.presentation.model.ConversationDetailEvent
 import ch.protonmail.android.maildetail.presentation.model.ConversationDetailOperation.AffectingDeleteDialog
 import ch.protonmail.android.maildetail.presentation.model.ConversationDetailViewAction
+import ch.protonmail.android.mailmessage.domain.model.MessageId
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.Parameterized
@@ -47,6 +48,8 @@ class ConversationDeleteDialogReducerTest(
 
     companion object {
 
+        private val tavuMessageIds = listOf(MessageId("1"), MessageId("2"))
+
         private val transitions = listOf(
             TestInput(
                 operation = ConversationDetailViewAction.DeleteRequested,
@@ -56,6 +59,21 @@ class ConversationDeleteDialogReducerTest(
                         message = TextUiModel.TextRes(R.string.conversation_delete_dialog_message)
                     )
                 )
+            ),
+            // TAVU
+            TestInput(
+                operation = ConversationDetailEvent.TavuConfirmDeleteForever(tavuMessageIds),
+                expectedState = ConversationDeleteState(
+                    deleteDialogState = DeleteDialogState.Shown(
+                        title = TextUiModel.PluralisedText(R.plurals.tavu_delete_forever_title, 2),
+                        message = TextUiModel.TextRes(R.string.tavu_delete_forever_message)
+                    ),
+                    tavuDeleteForever = tavuMessageIds
+                )
+            ),
+            TestInput(
+                operation = ConversationDetailViewAction.TavuDeleteForeverConfirmed(tavuMessageIds),
+                expectedState = ConversationDeleteState.Hidden
             ),
             TestInput(
                 operation = ConversationDetailViewAction.DeleteDialogDismissed,

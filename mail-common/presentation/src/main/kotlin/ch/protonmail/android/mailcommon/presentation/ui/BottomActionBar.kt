@@ -244,7 +244,8 @@ object BottomActionBar {
         val onSaveAttachments: () -> Unit,
         val onMore: () -> Unit,
         val onCustomizeToolbar: () -> Unit,
-        val onSnooze: () -> Unit
+        val onSnooze: () -> Unit,
+        val onTavuTrashLongClick: () -> Unit = {} // TAVU
     ) {
 
         companion object {

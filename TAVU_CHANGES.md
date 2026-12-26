@@ -210,3 +210,17 @@ lose their notification (see section 13 for how fast).
   `.../domain/usecase/ProcessNewMessagePushNotification.kt`,
   `mail-settings/presentation/.../appsettings/tavu/TavuMailActionsSettingItem.kt` (new),
   `appsettings/AppSettingsScreen.kt`, strings `res/values*/strings_tavu_settings.xml`.
+
+## 17. Long press on the trash button deletes for good (since 7.12.14.4)
+
+- In an opened mail, a long press on the trash icon in the toolbar asks whether to delete permanently,
+  without the trash. The dialog names the number of mails. A tap still moves to the trash. This icon
+  therefore has no tooltip (section 8). In the trash and in spam upstream's delete icon is shown instead.
+- Scope: all mails shown in the opened conversation, wherever they are (as with the tap); a single mail
+  if it was opened alone. They are deleted by message ID, because upstream's `DeleteConversations` only
+  deletes the mails in the currently selected folder and ignores errors of the Rust library.
+- `mail-detail/presentation`: `DetailScreenTopBar.kt` (`TavuTrashButton`), `ConversationDetailScreen.kt`,
+  `ConversationDetailViewModel.kt` (`tavuRequestDeleteForever`, `tavuDeleteForever`),
+  `ConversationDetailOperation.kt`, `ConversationDeleteState.kt`, `ConversationDeleteDialogReducer.kt`
+  (and its test), strings `res/values*/strings_tavu.xml` (new); `mail-common/presentation`:
+  `BottomActionBar.kt` (`onTavuTrashLongClick`).

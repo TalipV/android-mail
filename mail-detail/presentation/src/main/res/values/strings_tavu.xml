@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TAVU: own strings -->
+<resources>
+    <string name="tavu_delete_forever">Delete permanently</string>
+    <plurals name="tavu_delete_forever_title">
+        <item quantity="one">Delete this mail permanently?</item>
+        <item quantity="other">Delete all %d mails of this conversation permanently?</item>
+    </plurals>
+    <string name="tavu_delete_forever_message">Nothing is moved to the trash. This cannot be undone.</string>
+</resources>

@@ -445,6 +445,8 @@ class ConversationDetailViewModel @AssistedInject constructor(
                 is ConversationDetailViewAction.ChangeVisibilityOfMessages -> handleChangeVisibilityOfMessages()
 
                 is ConversationDetailViewAction.DeleteRequested -> handleDeleteRequestedAction()
+                is ConversationDetailViewAction.TavuDeleteForeverRequested -> tavuRequestDeleteForever()
+                is ConversationDetailViewAction.TavuDeleteForeverConfirmed -> tavuDeleteForever(action)
                 is ConversationDetailViewAction.DeleteDialogDismissed,
                 is ConversationDetailViewAction.DeleteMessageRequested,
                 is MessageBodyLinkClicked,
@@ -1497,6 +1499,34 @@ class ConversationDetailViewModel @AssistedInject constructor(
             deleteConversations(userId, listOf(conversationId))
                 .onLeft { emitNewStateFrom(ConversationDetailEvent.ErrorDeletingConversation) }
                 .onRight { emitNewStateFrom(ConversationDetailEvent.ExitScreenWithMessage(action)) }
+        }
+    }
+
+    // TAVU: deletes by message, because upstream's deletion of a conversation only covers the mails in
+    // the currently selected folder (made for the trash), e.g. not the own replies.
+    private suspend fun tavuRequestDeleteForever() {
+        val shownMessages = (state.value.messagesState as? ConversationDetailsMessagesState.Data)?.messages.orEmpty()
+        val shownIds = if (isSingleMessageModeEnabled) {
+            listOfNotNull(initialScrollToMessageId)
+        } else {
+            shownMessages.map { it.messageId }
+        }
+        val messageIds = shownIds.map { MessageId(it.id) }
+        if (messageIds.isNotEmpty()) emitNewStateFrom(ConversationDetailEvent.TavuConfirmDeleteForever(messageIds))
+    }
+
+    private suspend fun tavuDeleteForever(action: ConversationDetailViewAction.TavuDeleteForeverConfirmed) {
+        emitNewStateFrom(action)
+
+        val deleted = if (action.messageIds.size == 1) {
+            ConversationDetailEvent.LastMessageDeleted
+        } else {
+            ConversationDetailViewAction.DeleteConfirmed
+        }
+        withUserId { userId ->
+            deleteMessages(userId, action.messageIds, openedFromLocation)
+                .onLeft { emitNewStateFrom(ConversationDetailEvent.ErrorDeletingConversation) }
+                .onRight { emitNewStateFrom(ConversationDetailEvent.ExitScreenWithMessage(deleted)) }
         }
     }
 

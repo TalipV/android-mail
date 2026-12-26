@@ -34,12 +34,23 @@ class ConversationDeleteDialogReducer @Inject constructor() {
         is ConversationDetailViewAction.DeleteRequested -> newStateFromDeleteRequested()
         is ConversationDetailViewAction.DeleteMessageRequested ->
             newStateFromDeleteMessageRequested(operation.messageId)
+        is ConversationDetailEvent.TavuConfirmDeleteForever -> tavuDeleteForeverState(operation.messageIds)
         is ConversationDetailEvent.ErrorDeletingMessage,
         is ConversationDetailEvent.ErrorDeletingConversation,
         is ConversationDetailViewAction.DeleteConfirmed,
+        is ConversationDetailViewAction.TavuDeleteForeverConfirmed,
         is ConversationDetailViewAction.DeleteMessageConfirmed,
         is ConversationDetailViewAction.DeleteDialogDismissed -> ConversationDeleteState.Hidden
     }
+
+    // TAVU
+    private fun tavuDeleteForeverState(messageIds: List<MessageId>) = ConversationDeleteState(
+        deleteDialogState = DeleteDialogState.Shown(
+            title = TextUiModel.PluralisedText(R.plurals.tavu_delete_forever_title, messageIds.size),
+            message = TextUiModel.TextRes(R.string.tavu_delete_forever_message)
+        ),
+        tavuDeleteForever = messageIds
+    )
 
     private fun newStateFromDeleteRequested(): ConversationDeleteState = ConversationDeleteState(
         DeleteDialogState.Shown(
