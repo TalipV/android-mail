@@ -49,3 +49,9 @@ in this clone (only snapshot test images use LFS). Never push to `upstream`.
 
 Local builds: the Android SDK is in `C:/Users/talip/AppData/Local/Android/Sdk`, JDK 17 in
 `C:/Program Files (x86)/Android/openjdk`.
+
+## Shared standard
+
+Before changing this app, load the user-level skill `tavu-apps` if it is available: it holds the
+technical standard shared by all of Talip's apps. Where it differs from the rules of this repository,
+this repository wins.
